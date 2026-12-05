@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# WhatsApp logins and runtime data - never commit
+server/.auth/
+server/data/
+out/
+
+*.log
+.DS_Store
