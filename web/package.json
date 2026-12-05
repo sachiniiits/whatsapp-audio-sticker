@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:phone": "vite --mode phone",
+    "phone": "vite build && vite preview --mode phone"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",
@@ -19,6 +21,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.1",
     "vite-plugin-node-polyfills": "^0.28.0"
