@@ -16,6 +16,29 @@ const quietLogger = {
   fatal: (...a) => console.error('[whatsapp]', ...a),
 };
 
+// Device identity sent to WhatsApp. QR linking accepts our own name, but linking with a code
+// only works with a real browser identity (Baileys issue #2306: Browsers.ubuntu('Chrome')).
+// The identity used when linking is remembered so later reconnects present the same device.
+const BROWSER_KEY = 'ss-wa-browser';
+const QR_BROWSER = Browsers.appropriate('WhatsApp Audio Stickers');
+const CODE_BROWSER = Browsers.ubuntu('Chrome');
+const savedBrowser = () => {
+  try {
+    const b = JSON.parse(localStorage.getItem(BROWSER_KEY));
+    return Array.isArray(b) && b.length === 3 ? b : null;
+  } catch {
+    return null;
+  }
+};
+const saveBrowser = (b) => {
+  try {
+    if (b) localStorage.setItem(BROWSER_KEY, JSON.stringify(b));
+    else localStorage.removeItem(BROWSER_KEY);
+  } catch {
+    /* private mode */
+  }
+};
+
 let cachedVersion;
 async function waVersion() {
   if (cachedVersion !== undefined) return cachedVersion;
@@ -73,21 +96,29 @@ class WhatsAppClient extends EventTarget {
    * Internal reconnects call connect() with no options and keep the current mode.
    */
   async connect(options) {
+    if (this.sock && ['connecting', 'qr', 'pairing', 'connected'].includes(this.status.state)) return;
+    let freshLink = false;
     if (options) {
       this.pairingNumber = options.pairingNumber || null;
       this.setPairingCode('');
+      freshLink = !(await hasSavedLogin());
     }
-    if (this.sock && ['connecting', 'qr', 'pairing', 'connected'].includes(this.status.state)) return;
     this.closedByUser = false;
     this.setStatus('connecting', this.status.savedLogin ? 'Reconnecting to WhatsApp…' : 'Starting a secure link…');
     try {
+      if (freshLink) {
+        // New link attempt: start from clean keys so a failed attempt can't leave stale pairing data.
+        await clearAuthState();
+        saveBrowser(this.pairingNumber ? CODE_BROWSER : QR_BROWSER);
+      }
       const auth = await loadAuthState();
       const version = await waVersion();
+      const browser = savedBrowser() || (this.pairingNumber ? CODE_BROWSER : QR_BROWSER);
       const sock = makeWASocket({
         auth: auth.state,
         logger: quietLogger,
         ...(version ? { version } : {}),
-        browser: Browsers.appropriate('WhatsApp Audio Stickers'),
+        browser,
         markOnlineOnConnect: false,
         syncFullHistory: false,
         generateHighQualityLinkPreview: false,
@@ -135,6 +166,7 @@ class WhatsAppClient extends EventTarget {
       if (this.closedByUser) return;
       if (code === DisconnectReason.loggedOut) {
         clearAuthState();
+        saveBrowser(null);
         this.setStatus('disconnected', 'This device was logged out from your phone. Link again to continue.', { savedLogin: false });
         return;
       }
@@ -169,6 +201,7 @@ class WhatsAppClient extends EventTarget {
       /* already gone */
     }
     await clearAuthState();
+    saveBrowser(null);
     this.setQr('');
     this.setPairingCode('');
     this.setStatus('disconnected', 'Unlinked. Your login was deleted from this browser.', { savedLogin: false });
