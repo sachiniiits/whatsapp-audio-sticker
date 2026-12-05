@@ -43,11 +43,11 @@ export default function Studio() {
     <div className="page">
       <header className="navbar">
         <div className="navbar-inner">
-          <a className="brand" href="#top" aria-label="Sound Sticker home">
+          <a className="brand" href="#top" aria-label="WhatsApp Audio Stickers home">
             <span className="app-mark">
               <WaveIcon />
             </span>
-            <span>Sound Sticker</span>
+            <span>WhatsApp Audio Stickers</span>
           </a>
           <div className="navbar-actions">
             <span className={`pill ${connected ? 'on' : ''}`}>
@@ -61,7 +61,7 @@ export default function Studio() {
 
       <main className="content" id="top">
         <section className="hero glide">
-          <h1 className="large-title">Stickers that speak.</h1>
+          <h1 className="large-title">Create stickers with sound.</h1>
           <p className="lead">Turn a favourite clip into an animated WhatsApp sticker with its sound attached, then send it straight to any chat.</p>
           <ol className="steps" aria-label="How it works">
             <li>

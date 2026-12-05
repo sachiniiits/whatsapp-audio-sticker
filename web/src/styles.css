@@ -7,6 +7,7 @@
   --label: #000;
   --label2: rgba(60, 60, 67, 0.6);
   --label3: rgba(60, 60, 67, 0.3);
+  --label-lead: rgba(0, 0, 0, 0.78);
   --sep: rgba(60, 60, 67, 0.29);
   --bg: #f6f4f0;
   --bg-pattern: url("/pattern/messaging-pattern-light.svg");
@@ -29,6 +30,7 @@
   --label: #fff;
   --label2: rgba(235, 235, 245, 0.62);
   --label3: rgba(235, 235, 245, 0.32);
+  --label-lead: rgba(255, 255, 255, 0.86);
   --sep: rgba(84, 84, 88, 0.65);
   --bg: #121212;
   --bg-pattern: url("/pattern/messaging-pattern-dark.svg");
@@ -98,9 +100,9 @@ input {
 }
 .lead {
   margin: 0;
-  max-width: 600px;
-  font: 400 17px/24px var(--font);
-  color: var(--label2);
+  max-width: 640px;
+  font: 400 19px/28px var(--font);
+  color: var(--label-lead);
 }
 .secondary {
   margin: 0;
@@ -246,6 +248,12 @@ input {
   flex-direction: column;
   gap: 12px;
   padding: 16px 0 8px;
+}
+/* The hero text sits right on the doodle background: a soft halo in the page colour
+   clears the doodle lines behind the letters so the copy stays readable. */
+.hero .large-title,
+.hero .lead {
+  text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 20px var(--bg);
 }
 .steps {
   list-style: none;
@@ -1217,6 +1225,10 @@ input {
   .large-title {
     font-size: 28px;
     line-height: 34px;
+  }
+  .lead {
+    font-size: 17px;
+    line-height: 24px;
   }
   .steps {
     grid-template-columns: 1fr;

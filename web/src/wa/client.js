@@ -70,7 +70,7 @@ class WhatsAppClient extends EventTarget {
         auth: auth.state,
         logger: quietLogger,
         ...(version ? { version } : {}),
-        browser: Browsers.appropriate('Sound Sticker'),
+        browser: Browsers.appropriate('WhatsApp Audio Stickers'),
         markOnlineOnConnect: false,
         syncFullHistory: false,
         generateHighQualityLinkPreview: false,

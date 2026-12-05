@@ -29,7 +29,7 @@ export const cliLogger = (level = process.env.LOG_LEVEL || 'warn') => pino({ lev
  */
 export async function connectCli({ authName = 'cli', logger = cliLogger(), onConnection } = {}) {
   const folder = path.join(TOOLS_ROOT, '.auth', authName);
-  const conn = new WhatsAppConnection({ createAuth: () => makeFileAuthState(folder), logger, browserName: 'Sound Sticker CLI' });
+  const conn = new WhatsAppConnection({ createAuth: () => makeFileAuthState(folder), logger, browserName: 'WhatsApp Audio Stickers CLI' });
   onConnection?.(conn);
   await new Promise((resolve, reject) => {
     conn.on('qr', (qr) => {

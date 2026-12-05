@@ -21,7 +21,7 @@ async function waVersion(logger) {
  * Emits 'status' ({ state, message }), 'qr' (string) and 'message' (raw Baileys upsert).
  */
 export class WhatsAppConnection extends EventEmitter {
-  constructor({ createAuth, logger, browserName = 'Sound Sticker' }) {
+  constructor({ createAuth, logger, browserName = 'WhatsApp Audio Stickers' }) {
     super();
     this.createAuth = createAuth; // async () => { state, saveCreds, clear }
     this.auth = null;
