@@ -84,7 +84,7 @@ export class WhatsAppConnection extends EventEmitter {
     if (sock !== this.sock) return; // stale socket
     if (qr) {
       this.qr = qr;
-      this.setStatus('qr', 'Scan the code in WhatsApp → Linked devices → Link a device.');
+      this.setStatus('qr', 'Scan the code with WhatsApp on your phone.');
       this.emit('qr', qr);
     }
     if (connection === 'open') {

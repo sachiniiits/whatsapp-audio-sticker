@@ -29,12 +29,14 @@ function parseCookies(header = '') {
   return out;
 }
 
-const server = http.createServer();
+// The request listener must exist before Socket.IO attaches, so Socket.IO can wrap it and
+// keep /socket.io traffic away from Express. The app itself needs `io`, hence the indirection.
+let app = null;
+const server = http.createServer((req, res) => app(req, res));
 const io = new Server(server, { serveClient: false, maxHttpBufferSize: 1e5 });
 const stats = new StatsStore(config.dataDir);
 const sessions = new SessionManager({ io, logger, waLogger });
-const app = createApp({ sessions, stats, logger });
-server.on('request', app);
+app = createApp({ sessions, stats, logger });
 
 // Socket.IO: tie each socket to the browser's session via the signed cookie.
 io.use((socket, next) => {
