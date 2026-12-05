@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Button } from './ui.jsx';
 
 const KEY = 'ss-theme';
 const BAR_COLOR = { light: '#f6f4f0', dark: '#121212' };
@@ -39,8 +38,10 @@ export default function ThemeToggle({ className = '' }) {
   }
 
   return (
-    <Button variant="grey" className={`theme-toggle ${className}`} onClick={toggle} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
-      {next === 'dark' ? <MoonIcon /> : <SunIcon />}
-    </Button>
+    <button type="button" className={`theme-toggle ${className}`} onClick={toggle} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
+      <span className="theme-icon" key={next}>
+        {next === 'dark' ? <MoonIcon /> : <SunIcon />}
+      </span>
+    </button>
   );
 }

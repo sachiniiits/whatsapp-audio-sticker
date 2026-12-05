@@ -964,18 +964,45 @@ input {
   max-width: 640px;
 }
 
-/* ---------- Theme toggle ---------- */
+/* ---------- Theme toggle: a plain round icon button ---------- */
 .theme-toggle {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 44px;
-  min-width: 44px;
   height: 44px;
   padding: 0;
-  border-radius: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label2);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.1s ease;
+}
+.theme-toggle:hover {
+  background: var(--fill);
+  color: var(--label);
+}
+.theme-toggle:active {
+  transform: scale(0.92);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
 }
 .theme-toggle .icon {
   width: 22px;
   height: 22px;
+}
+.theme-icon {
+  display: grid;
+  animation: theme-spin 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes theme-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
 }
 .theme-toggle-corner {
   position: fixed;
