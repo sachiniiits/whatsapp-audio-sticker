@@ -8,7 +8,7 @@
   --label3: rgba(60, 60, 67, 0.3);
   --sep: rgba(60, 60, 67, 0.29);
   --bg: #f6f4f0;
-  --bg-pattern: url("/pattern/disxam-study-pattern-light.svg");
+  --bg-pattern: url("/pattern/messaging-pattern-light.svg");
   --bg2: #ffffff;
   --bg3: #f2f2f7;
   --fill: rgba(118, 118, 128, 0.12);
@@ -30,7 +30,7 @@
     --label3: rgba(235, 235, 245, 0.32);
     --sep: rgba(84, 84, 88, 0.65);
     --bg: #121212;
-    --bg-pattern: url("/pattern/disxam-study-pattern-dark.svg");
+    --bg-pattern: url("/pattern/messaging-pattern-dark.svg");
     --bg2: #1c1c1e;
     --bg3: #2c2c2e;
     --fill: #3a3a3c;
