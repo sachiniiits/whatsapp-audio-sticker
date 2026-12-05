@@ -28,7 +28,9 @@ function revealRow(list, row, center = false) {
  * Phone number field with a country code picker inside it.
  * Valid/invalid rings and the 0.8s pattern hint follow the design rules.
  */
-export default function PhoneField({ country, onCountryChange, value, onChange, check }) {
+const defaultValidText = (digits) => `Sends to +${digits}. Use your own number to get it in “Message yourself”.`;
+
+export default function PhoneField({ label = 'Send to', country, onCountryChange, value, onChange, check, validText = defaultValidText }) {
   const id = useId();
   const listId = `${id}-list`;
   const [open, setOpen] = useState(false);
@@ -110,12 +112,12 @@ export default function PhoneField({ country, onCountryChange, value, onChange, 
   const ring = showError ? 'bad' : check.valid ? 'ok' : focused ? 'focus' : '';
   let message = null;
   if (showError) message = <p className="hint bad" role="alert">{check.error}</p>;
-  else if (check.valid) message = <p className="hint ok">Sends to +{check.digits}. Use your own number to get it in “Message yourself”.</p>;
+  else if (check.valid) message = <p className="hint ok">{validText(check.digits)}</p>;
   else if (showHint) message = <p className="hint">Your number without the country code{country.len ? `, ${country.len} digits` : ''}.</p>;
 
   return (
     <div className="field phone-field" ref={wrapRef}>
-      <label className="field-label" htmlFor={`${id}-input`}>Send to</label>
+      <label className="field-label" htmlFor={`${id}-input`}>{label}</label>
       <div className={`input phone-input ${ring}`}>
         <button
           ref={buttonRef}

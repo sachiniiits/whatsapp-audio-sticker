@@ -1,22 +1,71 @@
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
-import { Button, Checkbox, LockIcon, Notice, PhoneIcon } from '../ui.jsx';
+import { detectCountry, rememberCountry, resolvePhone } from '../countries.js';
+import { Button, CheckIcon, Checkbox, LockIcon, Notice, PhoneIcon, Segmented } from '../ui.jsx';
+import PhoneField from './PhoneField.jsx';
 
 const STATE_COPY = {
   connected: 'Connected',
   connecting: 'Connecting',
   qr: 'Waiting for your phone',
+  pairing: 'Waiting for your phone',
   error: 'Needs attention',
   disconnected: 'Not connected',
 };
 
+const METHODS = [
+  { value: 'phone', label: 'Phone number' },
+  { value: 'qr', label: 'QR code' },
+];
+
+// On a phone you can't scan a QR shown on that same screen, so default to the code method.
+const prefersPhoneMethod = () => window.matchMedia?.('(pointer: coarse) and (max-width: 900px)').matches;
+
+function PairingCode({ code }) {
+  const [copied, setCopied] = useState(false);
+  const pretty = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard blocked: the code is still on screen */
+    }
+  }
+
+  return (
+    <div className="pairing glide">
+      <p className="pairing-label">Your link code</p>
+      <p className="pairing-code" aria-label={`Link code ${code.split('').join(' ')}`}>
+        {pretty}
+      </p>
+      <button type="button" className="text-button pairing-copy" onClick={copy}>
+        {copied ? <CheckIcon /> : null}
+        {copied ? 'Copied' : 'Copy code'}
+      </button>
+      <ol className="qr-steps">
+        <li>Open WhatsApp, then Settings, then Linked devices</li>
+        <li>Tap Link a device, then Link with phone number instead</li>
+        <li>Enter this code</li>
+      </ol>
+    </div>
+  );
+}
+
 export default function ConnectCard({ studio }) {
-  const { status, qr, link, unlink } = studio;
+  const { status, qr, pairingCode, link, unlink } = studio;
+  const [method, setMethod] = useState(() => (prefersPhoneMethod() ? 'phone' : 'qr'));
+  const [country, setCountry] = useState(detectCountry);
+  const [ownNumber, setOwnNumber] = useState('');
   const [agreed, setAgreed] = useState(status.savedLogin);
   const [notice, setNotice] = useState(null);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const connected = status.state === 'connected';
-  const waiting = status.state === 'connecting' || status.state === 'qr';
+  const waiting = ['connecting', 'qr', 'pairing'].includes(status.state);
+  const ownCheck = resolvePhone(country, ownNumber);
+  const reconnecting = status.savedLogin && !connected;
 
   useEffect(() => {
     if (!confirmUnlink) return undefined;
@@ -27,7 +76,7 @@ export default function ConnectCard({ studio }) {
   async function onLink() {
     setNotice(null);
     try {
-      await link();
+      await link(!reconnecting && method === 'phone' ? ownCheck.digits : undefined);
     } catch (err) {
       setNotice({ type: 'error', text: err.message });
     }
@@ -47,16 +96,18 @@ export default function ConnectCard({ studio }) {
     }
   }
 
-  let linkLabel = status.savedLogin ? 'Reconnect WhatsApp' : 'Show linking code';
-  if (status.state === 'qr') linkLabel = 'Waiting for scan…';
+  const usePhone = method === 'phone' && !reconnecting;
+  let linkLabel = reconnecting ? 'Reconnect WhatsApp' : usePhone ? 'Get link code' : 'Show QR code';
+  if (status.state === 'qr' || status.state === 'pairing') linkLabel = 'Waiting for your phone…';
   if (status.state === 'connecting') linkLabel = 'Connecting…';
+  const canLink = agreed && !waiting && (!usePhone || ownCheck.valid);
 
   return (
-    <aside className="card connect-card glide" aria-labelledby="connect-title">
+    <aside className={`card connect-card glide ${connected ? 'is-connected' : ''}`} aria-labelledby="connect-title">
       <div className="card-head">
         <p className="kicker">Step 1</p>
         <h2 className="title-3" id="connect-title">Connect WhatsApp</h2>
-        <p className="secondary">Link this browser as a companion device so stickers go out from your own account.</p>
+        {!connected && <p className="secondary">Link this browser as a companion device so stickers go out from your own account.</p>}
       </div>
 
       <div className={`status-row state-${status.state}`} aria-live="polite">
@@ -67,29 +118,56 @@ export default function ConnectCard({ studio }) {
         </div>
       </div>
 
-      <div className="qr-box">
-        {qr && !connected ? (
-          <div className="qr-code glide">
-            <QRCodeSVG value={qr} size={184} bgColor="#ffffff" fgColor="#111111" level="M" marginSize={0} title="WhatsApp linking code" />
-          </div>
-        ) : (
-          <div className={`qr-empty ${connected ? 'is-linked' : ''}`}>
-            <PhoneIcon />
-            <span>{connected ? 'Ready when you are' : 'Your linking code appears here'}</span>
-          </div>
-        )}
-        {qr && !connected && (
-          <ol className="qr-steps">
-            <li>Open WhatsApp on your phone</li>
-            <li>Go to Settings, then Linked devices</li>
-            <li>Tap Link a device and scan this code</li>
-          </ol>
-        )}
-      </div>
+      {!connected && !reconnecting && !waiting && (
+        <Segmented options={METHODS} value={method} onChange={setMethod} label="How to link" />
+      )}
+
+      {!connected && usePhone && (
+        <>
+          {pairingCode ? (
+            <PairingCode code={pairingCode} />
+          ) : (
+            <PhoneField
+              label="Your WhatsApp number"
+              country={country}
+              onCountryChange={(c) => {
+                setCountry(c);
+                rememberCountry(c);
+              }}
+              value={ownNumber}
+              onChange={setOwnNumber}
+              check={ownCheck}
+              validText={(digits) => `WhatsApp on +${digits} will ask for the code.`}
+            />
+          )}
+        </>
+      )}
+
+      {!usePhone && (
+        <div className="qr-box">
+          {qr && !connected ? (
+            <div className="qr-code glide">
+              <QRCodeSVG value={qr} size={184} bgColor="#ffffff" fgColor="#111111" level="M" marginSize={0} title="WhatsApp linking code" />
+            </div>
+          ) : (
+            <div className={`qr-empty ${connected ? 'is-linked' : ''}`}>
+              <PhoneIcon />
+              <span>{connected ? 'Ready when you are' : 'Your QR code appears here'}</span>
+            </div>
+          )}
+          {qr && !connected && (
+            <ol className="qr-steps">
+              <li>Open WhatsApp on your phone</li>
+              <li>Go to Settings, then Linked devices</li>
+              <li>Tap Link a device and scan this code</li>
+            </ol>
+          )}
+        </div>
+      )}
 
       {!connected && (
         <Checkbox checked={agreed} onChange={setAgreed}>
-          I understand this uses an unofficial linked device connection. I’ll scan the code myself and can unlink it any time.
+          I understand this uses an unofficial linked device connection. I’ll link it myself and can unlink it any time.
         </Checkbox>
       )}
 
@@ -97,7 +175,7 @@ export default function ConnectCard({ studio }) {
 
       <div className="button-stack">
         {!connected && (
-          <Button variant="blue" className="btn-full" onClick={onLink} disabled={!agreed || waiting} busy={waiting}>
+          <Button variant="blue" className="btn-full" onClick={onLink} disabled={!canLink} busy={waiting}>
             {linkLabel}
           </Button>
         )}

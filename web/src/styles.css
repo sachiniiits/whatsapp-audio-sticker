@@ -1128,6 +1128,39 @@ input {
   color: var(--label2);
 }
 
+@media (max-width: 370px) {
+  .large-title {
+    font-size: 26px;
+    line-height: 32px;
+  }
+}
+
+/* ---------- Pairing code (link with phone number) ---------- */
+.pairing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg3);
+}
+.pairing-label {
+  margin: 0;
+  font: 600 13px/18px var(--font);
+  color: var(--label2);
+}
+.pairing-code {
+  margin: 0;
+  font: 600 34px/41px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+  color: var(--label);
+  user-select: all;
+}
+.pairing .qr-steps {
+  margin-top: 4px;
+}
+
 /* ---------- Theme toggle: a plain round icon button ---------- */
 .theme-toggle {
   flex: none;
@@ -1213,30 +1246,135 @@ input {
     grid-template-columns: 1fr;
   }
 }
+/* ---------- Phones: its own layout, not a squeezed desktop ---------- */
 @media (max-width: 640px) {
-  .content,
+  /* Edge-to-edge columns with 16pt margins that respect notches and the home indicator. */
   .navbar-inner {
-    width: calc(100% - 32px);
+    width: auto;
+    margin: 0;
+    height: calc(52px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  }
+  .brand {
+    gap: 10px;
+  }
+  .app-mark {
+    width: 30px;
+    height: 30px;
+  }
+  .pill {
+    display: none;
   }
   .content {
-    padding-top: 24px;
-    gap: 16px;
+    width: auto;
+    margin: 0;
+    padding: 20px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    gap: 20px;
+  }
+
+  /* Hero: shorter heading, and the three steps become one compact row of tiles. */
+  .hero {
+    padding: 4px 0 0;
+    gap: 10px;
   }
   .large-title {
     font-size: 28px;
     line-height: 34px;
+    letter-spacing: -0.02em;
   }
   .lead {
     font-size: 17px;
     line-height: 24px;
   }
   .steps {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .steps li {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 12px 4px;
+    border-radius: 12px;
+  }
+  .steps b {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .steps small {
+    display: none;
+  }
+  .step-n {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+
+  /* Cards: one padding layer, so content gets the width. */
+  .studio-grid {
+    gap: 16px;
   }
   .card {
-    padding: 20px 16px;
+    padding: 16px;
+    gap: 14px;
+    border-radius: 16px;
   }
-  .pill {
-    display: none;
+  .card-head {
+    gap: 6px;
+  }
+  .status-row {
+    padding: 10px 12px;
+  }
+  .connect-card.is-connected .qr-box {
+    display: none; /* connected: the card shrinks to a status line + unlink */
+  }
+  .qr-empty {
+    width: 100%;
+    height: 88px;
+    flex-direction: row;
+    gap: 12px;
+    padding: 16px;
+  }
+  .qr-steps {
+    font-size: 15px;
+  }
+  .create-form {
+    gap: 14px;
+  }
+  .drop {
+    min-height: 84px;
+    padding: 12px;
+    gap: 12px;
+  }
+  .drop-icon,
+  .sticker-preview {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+  }
+  .drop-text b {
+    font-size: 16px;
+  }
+  .pairing-code {
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  /* Questions and footer */
+  .faq {
+    padding-top: 4px;
+  }
+  .disclosure summary {
+    min-height: 48px;
+    font-size: 16px;
+    line-height: 21px;
+  }
+  .disclosure p {
+    font-size: 15px;
+  }
+  .footer {
+    padding-top: 4px;
   }
 }

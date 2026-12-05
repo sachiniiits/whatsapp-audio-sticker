@@ -39,7 +39,8 @@ export function useWhatsApp() {
     };
   }, []);
 
-  const link = useCallback(async () => (await loadWhatsApp()).whatsapp.connect(), []);
+  /** link() for a QR code, link('919876543210') for a pairing code. */
+  const link = useCallback(async (pairingNumber) => (await loadWhatsApp()).whatsapp.connect({ pairingNumber }), []);
   const unlink = useCallback(async () => (await loadWhatsApp()).whatsapp.logout(), []);
 
   /** Convert on this device and send. onProgress({ progress, message }). */
@@ -73,5 +74,12 @@ export function useWhatsApp() {
     return `Sticker sent! Open the chat on your phone and tap it to play the sound.${notes.length ? ` (${notes.join('; ')})` : ''}`;
   }, []);
 
-  return { status: client ? client.status : LOADING_STATUS, qr: client ? client.qr : '', link, unlink, send };
+  return {
+    status: client ? client.status : LOADING_STATUS,
+    qr: client ? client.qr : '',
+    pairingCode: client ? client.pairingCode : '',
+    link,
+    unlink,
+    send,
+  };
 }

@@ -33,7 +33,7 @@ npm run preview   # serve the build locally
 
 | Step | Where | What happens |
 |---|---|---|
-| Link | browser ↔ WhatsApp | Baileys opens WhatsApp's WebSocket from the page and shows the linking QR. The login is stored in this browser's IndexedDB and restored on the next visit |
+| Link | browser ↔ WhatsApp | Baileys opens WhatsApp's WebSocket from the page. Link with a QR code (default on desktop) or with your phone number and an 8-character code (default on phones, where you can't scan your own screen; WhatsApp: Linked devices, Link with phone number instead). The login is stored in this browser's IndexedDB and restored on the next visit |
 | Convert | your device | ffmpeg.wasm (about 32 MB, downloaded once and cached) trims to 25 s, shrinks once to a 512 px 15 fps intermediate, then encodes animated WebP, trying 15, 12, 10, 8 and 6 fps until it is under 500 KB. The audio becomes mono Opus/OGG with a 64-bar waveform |
 | Encrypt + upload | browser → WhatsApp | WebCrypto encrypts the sticker and audio (AES-256-CBC + HMAC, WhatsApp's media scheme) and uploads them to WhatsApp's media hosts, which allow cross-origin uploads |
 | Send | browser → WhatsApp | one `stickerMessage` carrying the audio in field 26 (see below) |

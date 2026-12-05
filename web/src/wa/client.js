@@ -33,6 +33,9 @@ class WhatsAppClient extends EventTarget {
     this.sock = null;
     this.status = { state: 'disconnected', message: 'WhatsApp is not linked.', savedLogin: false };
     this.qr = '';
+    this.pairingCode = '';
+    this.pairingNumber = null; // set = link with phone number (pairing code) instead of QR
+    this.pairingSock = null;
     this.closedByUser = false;
     this.reconnectAttempts = 0;
   }
@@ -51,6 +54,11 @@ class WhatsAppClient extends EventTarget {
     this.dispatchEvent(new CustomEvent('change'));
   }
 
+  setPairingCode(code) {
+    this.pairingCode = code;
+    this.dispatchEvent(new CustomEvent('change'));
+  }
+
   /** On page load: reconnect a login saved on this device. */
   async restore() {
     if (await hasSavedLogin()) {
@@ -59,8 +67,17 @@ class WhatsAppClient extends EventTarget {
     }
   }
 
-  async connect() {
-    if (this.sock && ['connecting', 'qr', 'connected'].includes(this.status.state)) return;
+  /**
+   * Start linking. Pass { pairingNumber: '919876543210' } to get an 8-character code to type
+   * into WhatsApp (needed when this page is open on the same phone), or {} for a QR code.
+   * Internal reconnects call connect() with no options and keep the current mode.
+   */
+  async connect(options) {
+    if (options) {
+      this.pairingNumber = options.pairingNumber || null;
+      this.setPairingCode('');
+    }
+    if (this.sock && ['connecting', 'qr', 'pairing', 'connected'].includes(this.status.state)) return;
     this.closedByUser = false;
     this.setStatus('connecting', this.status.savedLogin ? 'Reconnecting to WhatsApp…' : 'Starting a secure link…');
     try {
@@ -86,13 +103,27 @@ class WhatsAppClient extends EventTarget {
 
   onUpdate(sock, { connection, lastDisconnect, qr }) {
     if (sock !== this.sock) return;
-    if (qr) {
+    if (qr && this.pairingNumber) {
+      // WhatsApp is ready to link: ask once per connection for a pairing code instead.
+      if (this.pairingSock !== sock) {
+        this.pairingSock = sock;
+        sock
+          .requestPairingCode(this.pairingNumber)
+          .then((code) => {
+            if (sock !== this.sock) return;
+            this.setPairingCode(code);
+            this.setStatus('pairing', 'Enter the code in WhatsApp on your phone.');
+          })
+          .catch((err) => this.setStatus('error', `Couldn't get a link code: ${err.message}`));
+      }
+    } else if (qr) {
       this.setQr(qr);
       this.setStatus('qr', 'Scan the code with WhatsApp on your phone.');
     }
     if (connection === 'open') {
       this.reconnectAttempts = 0;
       this.setQr('');
+      this.setPairingCode('');
       const who = sock.user?.name || sock.user?.id?.split(':')[0] || 'your account';
       this.setStatus('connected', `Linked as ${who}.`, { savedLogin: true });
     }
@@ -100,6 +131,7 @@ class WhatsAppClient extends EventTarget {
       const code = lastDisconnect?.error?.output?.statusCode;
       this.sock = null;
       this.setQr('');
+      this.setPairingCode('');
       if (this.closedByUser) return;
       if (code === DisconnectReason.loggedOut) {
         clearAuthState();
@@ -107,7 +139,7 @@ class WhatsAppClient extends EventTarget {
         return;
       }
       if (code === DisconnectReason.timedOut && !this.status.savedLogin) {
-        this.setStatus('disconnected', 'The QR code expired. Ask for a new one.');
+        this.setStatus('disconnected', this.pairingNumber ? 'The link code expired. Ask for a new one.' : 'The QR code expired. Ask for a new one.');
         return;
       }
       if (code === DisconnectReason.connectionReplaced) {
@@ -138,6 +170,7 @@ class WhatsAppClient extends EventTarget {
     }
     await clearAuthState();
     this.setQr('');
+    this.setPairingCode('');
     this.setStatus('disconnected', 'Unlinked. Your login was deleted from this browser.', { savedLogin: false });
   }
 
