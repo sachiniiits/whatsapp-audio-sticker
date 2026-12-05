@@ -3,11 +3,13 @@ import cookieParser from 'cookie-parser';
 import pino from 'pino';
 import { Server } from 'socket.io';
 import { AUTH_COOKIE, createApp, SID_COOKIE } from './app.js';
+import { installRawCapture } from './capture.js';
 import { config } from './config.js';
 import { SessionManager, SID_PATTERN } from './sessions.js';
 import { StatsStore } from './stats.js';
 
 const logger = pino({ level: config.logLevel });
+if (config.captureMessages) installRawCapture();
 const waLogger = logger.child({ module: 'baileys' }, { level: process.env.BAILEYS_LOG_LEVEL || 'warn' });
 
 if (config.cookieSecret === 'change-me-in-production' && process.env.NODE_ENV === 'production') {

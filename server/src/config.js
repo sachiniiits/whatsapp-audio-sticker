@@ -47,7 +47,7 @@ export const config = {
   // Media limits
   maxUploadMb: num(process.env.MAX_UPLOAD_MB, 100),
   maxSeconds: num(process.env.MAX_SECONDS, 25),
-  maxStickerKb: num(process.env.MAX_STICKER_KB, 500),
+  maxStickerKb: num(process.env.MAX_STICKER_KB, 500), // 1 KB = 1000 bytes, to stay safely inside WhatsApp's limit
   maxConcurrentJobs: num(process.env.MAX_CONCURRENT_JOBS, 2),
 
   // Abuse protection
@@ -64,6 +64,10 @@ export const config = {
   audioAssociationType: num(process.env.AUDIO_ASSOCIATION_TYPE, 11),
   // Mark the attached audio as push-to-talk (voice note style).
   audioPtt: bool(process.env.AUDIO_PTT, true),
+
+  // Debug: save the wire format of stickers/audio YOU send (from any of your devices) to
+  // dataDir/captures. Used to learn how a working sound sticker is structured.
+  captureMessages: bool(process.env.CAPTURE_MESSAGES, false),
 
   logLevel: process.env.LOG_LEVEL || 'info',
 };

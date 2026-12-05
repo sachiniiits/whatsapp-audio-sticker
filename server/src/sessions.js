@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { saveCapture, isInteresting } from './capture.js';
 import { config } from './config.js';
 import { makeFileAuthState, makeMemoryAuthState } from './whatsapp/auth-state.js';
 import { WhatsAppConnection } from './whatsapp/connection.js';
@@ -38,6 +39,21 @@ export class SessionManager {
     session = { id: sid, conn, sockets: new Set(), lastActivity: Date.now(), busy: false };
     conn.on('status', () => this.io.to(sid).emit('whatsapp:status', this.status(session)));
     conn.on('qr', (qr) => this.io.to(sid).emit('whatsapp:qr', qr));
+    if (config.captureMessages) {
+      conn.on('message', async ({ messages, type }) => {
+        for (const m of messages) {
+          // Only what this account sends itself, never contacts' messages.
+          if (!m.key.fromMe || !isInteresting(m.message)) continue;
+          try {
+            const { file, summary } = await saveCapture(m, path.join(config.dataDir, 'captures'), type);
+            this.logger.info({ file }, `captured message
+${summary}`);
+          } catch (err) {
+            this.logger.warn({ err: err.message }, 'capture failed');
+          }
+        }
+      });
+    }
     this.sessions.set(sid, session);
     return session;
   }

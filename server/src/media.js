@@ -168,7 +168,7 @@ export async function computeWaveform(audioFile, bars = 64) {
  * Full pipeline: video file -> { webp, audio | null, seconds, fps, quality }.
  * onProgress(stage, percent, message) is called as work advances (percent 0-100 of this pipeline).
  */
-export async function convertToSoundSticker(input, workDir, { onProgress = () => {}, maxSeconds = config.maxSeconds, maxBytes = config.maxStickerKb * 1024 } = {}) {
+export async function convertToSoundSticker(input, workDir, { onProgress = () => {}, maxSeconds = config.maxSeconds, maxBytes = config.maxStickerKb * 1000 } = {}) {
   await fs.mkdir(workDir, { recursive: true });
   onProgress('probe', 2, 'Reading your video…');
   const info = await probe(input);
@@ -220,6 +220,6 @@ export async function convertToSoundSticker(input, workDir, { onProgress = () =>
   }
   const smallest = Math.min(...attempts.map((a) => a.bytes));
   throw new MediaError(
-    `Even at the lowest setting the sticker is ${Math.round(smallest / 1024)} KB, over WhatsApp's ${config.maxStickerKb} KB limit. Try a shorter clip or one with less movement.`,
+    `Even at the lowest setting the sticker is ${Math.round(smallest / 1000)} KB, over WhatsApp's ${config.maxStickerKb} KB limit. Try a shorter clip or one with less movement.`,
   );
 }
