@@ -13,13 +13,11 @@ const STATE_COPY = {
   disconnected: 'Not connected',
 };
 
+// QR code first and selected by default; phone number (pairing code) as the alternative.
 const METHODS = [
-  { value: 'phone', label: 'Phone number' },
   { value: 'qr', label: 'QR code' },
+  { value: 'phone', label: 'Phone number' },
 ];
-
-// On a phone you can't scan a QR shown on that same screen, so default to the code method.
-const prefersPhoneMethod = () => window.matchMedia?.('(pointer: coarse) and (max-width: 900px)').matches;
 
 function PairingCode({ code }) {
   const [copied, setCopied] = useState(false);
@@ -56,7 +54,7 @@ function PairingCode({ code }) {
 
 export default function ConnectCard({ studio }) {
   const { status, qr, pairingCode, link, unlink } = studio;
-  const [method, setMethod] = useState(() => (prefersPhoneMethod() ? 'phone' : 'qr'));
+  const [method, setMethod] = useState('qr');
   const [country, setCountry] = useState(detectCountry);
   const [ownNumber, setOwnNumber] = useState('');
   const [agreed, setAgreed] = useState(status.savedLogin);
