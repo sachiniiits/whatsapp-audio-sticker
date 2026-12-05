@@ -90,40 +90,69 @@ function waveformFromPcm(pcm, bars = 64) {
   return Uint8Array.from(levels.map((l) => Math.round((l / peak) * 100)));
 }
 
+const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
+const secs = (n) => (Math.round(n * 1000) / 1000).toFixed(3);
+
 /**
  * file -> { webp, audio | null, waveform, seconds, fps, trimmed, hasAudio }
+ *
+ * edit (all optional, from the sticker editor):
+ *   start, end   selected part of the video, in seconds (at most MAX_SECONDS long)
+ *   crop         { x, y, size } square in source pixels (display orientation), or null = fit
+ *                the whole frame with transparent padding
+ *   audio        { kind: 'video' | 'file' | 'none', file?: File, start?: seconds }
  * onProgress(percent 0-100, message | null)
  */
-export async function convertToSoundSticker(file, { onProgress = () => {} } = {}) {
+export async function convertToSoundSticker(file, { onProgress = () => {}, edit = {} } = {}) {
   onProgress(1, 'Loading the converter…');
   await loadConverter((f) => onProgress(Math.round(1 + f * 14), `Downloading the converter, one time only (${Math.round(f * 100)}%)…`));
 
   const ext = (/\.[a-z0-9]{1,5}$/i.exec(file.name)?.[0] || '.mp4').toLowerCase();
   const input = `input${ext}`;
   await ffmpeg.writeFile(input, new Uint8Array(await file.arrayBuffer()));
+  let audioInput = null;
   try {
     onProgress(16, 'Reading your video…');
     const info = await probe(input);
     if (!info.hasVideo) throw new MediaError('No video track found in that file.');
     if (info.duration && info.duration < 0.2) throw new MediaError('That video is too short.');
-    const seconds = Math.round(Math.min(info.duration || MAX_SECONDS, MAX_SECONDS) * 100) / 100;
+    const duration = info.duration || MAX_SECONDS;
+    const start = Math.max(0, Math.min(edit.start ?? 0, Math.max(0, duration - 0.2)));
+    const end = Math.min(duration, edit.end ?? duration, start + MAX_SECONDS);
+    const seconds = Math.round(Math.max(0.2, end - start) * 100) / 100;
+    const cut = ['-ss', secs(start), '-t', secs(seconds)];
 
-    // 1. Shrink once to a small 15 fps intermediate so each ladder attempt decodes cheaply.
+    // 1. Trim, crop and shrink once to a small 15 fps intermediate, so each ladder attempt
+    //    decodes cheaply. Fill = the chosen square, scaled to 512x512. Fit = whole frame.
+    const { crop } = edit;
+    const frame = crop
+      ? `crop=${even(crop.size)}:${even(crop.size)}:${Math.max(0, Math.round(crop.x))}:${Math.max(0, Math.round(crop.y))},scale=512:512:flags=bicubic`
+      : 'scale=512:512:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic';
     onProgress(18, 'Preparing frames…');
     const prepCode = await run(
-      ['-t', String(seconds), '-i', input, '-an',
-        '-vf', 'fps=15,scale=512:512:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic',
+      [...cut, '-i', input, '-an', '-vf', `fps=15,${frame}`,
         '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '14', '-pix_fmt', 'yuv420p', 'mid.mp4'],
       (f) => onProgress(Math.round(18 + f * 22), null),
     );
     if (prepCode !== 0) throw new MediaError('That video could not be decoded. Try an MP4, MOV or WebM file.');
 
     // 2. Sound: mono Opus, the same format WhatsApp voice notes use, plus a 64-bar waveform.
+    //    Either the video's own sound (same part) or a window of an uploaded audio file.
     let audio = null;
     let waveform;
-    if (info.hasAudio) {
-      onProgress(41, 'Extracting the sound…');
-      const code = await run(['-t', String(seconds), '-i', input, '-vn', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '48k', '-application', 'voip', 'audio.ogg']);
+    const audioChoice = edit.audio?.kind || 'video';
+    let audioArgs = null;
+    if (audioChoice === 'video' && info.hasAudio) {
+      audioArgs = [...cut, '-i', input];
+    } else if (audioChoice === 'file' && edit.audio.file) {
+      const aext = (/\.[a-z0-9]{1,5}$/i.exec(edit.audio.file.name)?.[0] || '.mp3').toLowerCase();
+      audioInput = `sound${aext}`;
+      await ffmpeg.writeFile(audioInput, new Uint8Array(await edit.audio.file.arrayBuffer()));
+      audioArgs = ['-ss', secs(Math.max(0, edit.audio.start || 0)), '-t', secs(seconds), '-i', audioInput];
+    }
+    if (audioArgs) {
+      onProgress(41, 'Preparing the sound…');
+      const code = await run([...audioArgs, '-vn', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '48k', '-application', 'voip', 'audio.ogg']);
       if (code === 0) {
         audio = await ffmpeg.readFile('audio.ogg');
         if (await run(['-i', 'audio.ogg', '-ac', '1', '-ar', '8000', '-f', 's16le', 'wave.pcm']) === 0) {
@@ -156,12 +185,12 @@ export async function convertToSoundSticker(file, { onProgress = () => {} } = {}
       attempts.push({ ...step, bytes: webp.byteLength });
       if (webp.byteLength <= MAX_STICKER_BYTES) {
         onProgress(98, 'Sticker ready.');
-        return { webp, audio, waveform, seconds, fps: step.fps, trimmed: info.duration > MAX_SECONDS, hasAudio: Boolean(audio), attempts };
+        return { webp, audio, waveform, seconds, fps: step.fps, trimmed: false, hasAudio: Boolean(audio), audioChoice, attempts };
       }
     }
     const smallest = Math.min(...attempts.map((a) => a.bytes));
     throw new MediaError(`Even at the lowest setting the sticker is ${Math.round(smallest / 1000)} KB, over WhatsApp's 500 KB limit. Try a shorter clip or one with less movement.`);
   } finally {
-    await remove(input, 'mid.mp4', 'audio.ogg', 'wave.pcm', 'sticker.webp');
+    await remove(input, 'mid.mp4', 'audio.ogg', 'wave.pcm', 'sticker.webp', ...(audioInput ? [audioInput] : []));
   }
 }

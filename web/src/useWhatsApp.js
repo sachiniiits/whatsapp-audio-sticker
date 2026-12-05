@@ -43,8 +43,8 @@ export function useWhatsApp() {
   const link = useCallback(async (pairingNumber) => (await loadWhatsApp()).whatsapp.connect({ pairingNumber }), []);
   const unlink = useCallback(async () => (await loadWhatsApp()).whatsapp.logout(), []);
 
-  /** Convert on this device and send. onProgress({ progress, message }). */
-  const send = useCallback(async (file, phone, onProgress) => {
+  /** Convert on this device (with the editor's trim/crop/sound choices) and send. */
+  const send = useCallback(async (file, phone, edit, onProgress) => {
     let message = 'Working…';
     const report = (progress, text) => {
       if (text) message = text;
@@ -55,7 +55,7 @@ export function useWhatsApp() {
     if (!digits) throw new Error('Enter the number with its country code, e.g. 91 98765 43210.');
     if (!whatsapp.connected) throw new Error('Connect WhatsApp first.');
 
-    const media = await convertToSoundSticker(file, { onProgress: (p, text) => report(p * 0.75, text) });
+    const media = await convertToSoundSticker(file, { edit, onProgress: (p, text) => report(p * 0.75, text) });
     report(77, 'Finding that number on WhatsApp…');
     const jid = await whatsapp.resolveJid(digits);
     if (!jid) throw new Error(`${digits} doesn't seem to be on WhatsApp. Check the country code.`);
@@ -68,10 +68,12 @@ export function useWhatsApp() {
       onProgress: (stage, text) => report(steps[stage] ?? 90, text),
     });
     report(100, 'Sent!');
-    const notes = [];
-    if (media.trimmed) notes.push('trimmed to 25 s');
-    if (!media.hasAudio) notes.push('the video had no sound, so it went as a silent sticker');
-    return `Sticker sent! Open the chat on your phone and tap it to play the sound.${notes.length ? ` (${notes.join('; ')})` : ''}`;
+    if (!media.hasAudio) {
+      return media.audioChoice === 'none'
+        ? 'Sticker sent! It’s silent, as you chose.'
+        : 'Sticker sent, but without sound: the video had no audio. Try Upload audio to add some.';
+    }
+    return 'Sticker sent! Open the chat on your phone and tap it to play the sound.';
   }, []);
 
   return {

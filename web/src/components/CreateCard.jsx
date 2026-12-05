@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { detectCountry, rememberCountry, resolvePhone } from '../countries.js';
 import { loadConverter } from '../media/convert.js';
-import { Button, Notice, Progress, SpeakerIcon, UploadIcon } from '../ui.jsx';
-import { formatMb, formatSeconds, MAX_SECONDS, MAX_UPLOAD_MB, videoState } from '../validation.js';
+import { Button, Notice, Progress, UploadIcon } from '../ui.jsx';
+import { formatMb, formatSeconds, MAX_UPLOAD_MB, videoState } from '../validation.js';
+import { cropRect } from './editor/CropStage.jsx';
+import StickerEditor, { initialEdit } from './editor/StickerEditor.jsx';
 import PhoneField from './PhoneField.jsx';
 
 export default function CreateCard({ studio }) {
   const { status, send } = studio;
   const [progress, setProgress] = useState(null);
   const [file, setFile] = useState(null);
-  const [duration, setDuration] = useState(null);
+  const [edit, setEdit] = useState(initialEdit);
+  const [meta, setMeta] = useState({ duration: 0, width: 0, height: 0 });
   const [phone, setPhone] = useState('');
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState(null);
   const [dragging, setDragging] = useState(false);
-  const [muted, setMuted] = useState(true);
   const inputRef = useRef(null);
-  const videoRef = useRef(null);
 
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
   useEffect(() => () => previewUrl && URL.revokeObjectURL(previewUrl), [previewUrl]);
@@ -25,12 +26,14 @@ export default function CreateCard({ studio }) {
   const video = videoState(file);
   const [country, setCountry] = useState(detectCountry);
   const phoneCheck = resolvePhone(country, phone);
-  const ready = connected && video.valid && phoneCheck.valid && !sending;
+  const audioReady = edit.audio.kind !== 'file' || (edit.audio.file && edit.audio.duration > 0);
+  const editReady = meta.duration > 0 && edit.end > edit.start && audioReady;
+  const ready = connected && video.valid && editReady && phoneCheck.valid && !sending;
 
   function pick(f) {
     setNotice(null);
-    setDuration(null);
-    setMuted(true);
+    setMeta({ duration: 0, width: 0, height: 0 });
+    setEdit(initialEdit());
     setFile(f || null);
     // Start fetching the converter in the background as soon as there's a video to convert.
     if (f) loadConverter().catch(() => {});
@@ -43,10 +46,14 @@ export default function CreateCard({ studio }) {
     setNotice(null);
     setProgress({ progress: 1, message: 'Starting…' });
     try {
-      const message = await send(file, phoneCheck.digits, setProgress);
+      const options = {
+        start: edit.start,
+        end: edit.end,
+        crop: edit.mode === 'fill' && meta.width ? cropRect(meta, edit.crop) : null,
+        audio: { kind: edit.audio.kind, file: edit.audio.file, start: edit.audio.start },
+      };
+      const message = await send(file, phoneCheck.digits, options, setProgress);
       setNotice({ type: 'success', text: message });
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = '';
     } catch (err) {
       console.error(err);
       setNotice({ type: 'error', text: err.message || 'Something went wrong. Try again.' });
@@ -60,26 +67,24 @@ export default function CreateCard({ studio }) {
   if (!connected) blocker = 'Connect WhatsApp to send.';
   else if (!file) blocker = 'Choose a video to continue.';
   else if (!video.valid) blocker = 'Choose a different video to continue.';
+  else if (!audioReady) blocker = 'Choose an audio file, or pick another sound option.';
   else if (!phoneCheck.valid) blocker = 'Enter the number to send it to.';
 
-  const fileMeta = file && video.valid
-    ? [formatMb(file.size), duration ? formatSeconds(duration) : null].filter(Boolean).join(' · ')
-    : null;
-  const trimNote = duration && duration > MAX_SECONDS ? `Only the first ${MAX_SECONDS} seconds will be used.` : null;
+  const hasVideo = Boolean(file && video.valid);
 
   return (
     <section className="card create-card glide" aria-labelledby="create-title">
       <div className="card-head">
         <p className="kicker">Steps 2 and 3</p>
         <h2 className="title-3" id="create-title">Make a sound sticker</h2>
-        <p className="secondary">Pick a short clip with sound. Your device shapes it into a 512 × 512 animated sticker under 500 KB and keeps the audio in sync.</p>
+        <p className="secondary">Pick a video, choose the moment and the framing, and pick the sound. Your device makes a 512 × 512 animated sticker under 500 KB.</p>
       </div>
 
       <form onSubmit={submit} className="create-form">
         <div className="field">
           <span className="field-label" id="video-label">Video</span>
           <label
-            className={`drop ${dragging ? 'dragging' : ''} ${file ? 'has-file' : ''} ${video.error ? 'bad' : video.valid ? 'ok' : ''}`}
+            className={`drop ${hasVideo ? 'compact' : ''} ${dragging ? 'dragging' : ''} ${video.error ? 'bad' : ''}`}
             onDragOver={(e) => {
               e.preventDefault();
               setDragging(true);
@@ -99,39 +104,22 @@ export default function CreateCard({ studio }) {
               aria-labelledby="video-label"
               onChange={(e) => pick(e.target.files?.[0])}
             />
-            {previewUrl && video.valid ? (
-              <span className="sticker-preview" title="How your sticker will be framed">
-                <video
-                  ref={videoRef}
-                  src={previewUrl}
-                  autoPlay
-                  loop
-                  muted={muted}
-                  playsInline
-                  onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-                />
-              </span>
-            ) : (
-              <span className="drop-icon">
-                <UploadIcon />
-              </span>
-            )}
+            <span className="drop-icon">
+              <UploadIcon />
+            </span>
             <span className="drop-text">
               <b>{file ? file.name : 'Choose a video'}</b>
-              <small>{file ? 'Tap to choose a different one' : `or drop it here · MP4, MOV or WebM · up to ${MAX_UPLOAD_MB} MB`}</small>
+              <small>
+                {hasVideo
+                  ? `${[formatMb(file.size), meta.duration ? formatSeconds(meta.duration) : null].filter(Boolean).join(' · ')} · Tap to change`
+                  : `or drop it here · MP4, MOV or WebM · up to ${MAX_UPLOAD_MB} MB`}
+              </small>
             </span>
           </label>
           {video.error && <p className="hint bad" role="alert">{video.error}</p>}
-          {fileMeta && (
-            <div className="file-meta">
-              <p className={`hint ${trimNote ? '' : 'ok'}`}>{trimNote ? `${fileMeta}. ${trimNote}` : `${fileMeta}. Looks good.`}</p>
-              <button type="button" className="text-button" onClick={() => setMuted((m) => !m)} aria-pressed={!muted}>
-                <SpeakerIcon muted={muted} />
-                {muted ? 'Hear it' : 'Mute'}
-              </button>
-            </div>
-          )}
         </div>
+
+        {hasVideo && <StickerEditor key={previewUrl} url={previewUrl} edit={edit} onEditChange={setEdit} meta={meta} onMetaChange={setMeta} />}
 
         <PhoneField
           country={country}

@@ -34,7 +34,8 @@ npm run preview   # serve the build locally
 | Step | Where | What happens |
 |---|---|---|
 | Link | browser ↔ WhatsApp | Baileys opens WhatsApp's WebSocket from the page. Link with a QR code (first and default on desktop) or with your phone number and an 8-character code (first and default in the phone layout, where you can't scan your own screen; WhatsApp: Linked devices, Link with phone number instead). The login is stored in this browser's IndexedDB and restored on the next visit |
-| Convert | your device | ffmpeg.wasm (about 32 MB, downloaded once and cached) trims to 25 s, shrinks once to a 512 px 15 fps intermediate, then encodes animated WebP, trying 15, 12, 10, 8 and 6 fps until it is under 500 KB. The audio becomes mono Opus/OGG with a 64-bar waveform |
+| Edit | your device | A WhatsApp-style editor: trim the clip on a filmstrip (up to 25 s), frame the square sticker (Fill: drag to position, pinch, scroll or slider to zoom; Fit: whole frame with see-through edges), and choose the sound: the video's own, a window of an uploaded audio file (slide it along the waveform), or none. One preview button plays the result with its sound |
+| Convert | your device | ffmpeg.wasm (about 32 MB, downloaded once and cached) cuts the chosen part, crops the chosen square (or fits the frame), shrinks once to a 512 px 15 fps intermediate, then encodes animated WebP, trying 15, 12, 10, 8 and 6 fps until it is under 500 KB. The chosen sound (video part or audio-file window) becomes mono Opus/OGG with a 64-bar waveform |
 | Encrypt + upload | browser → WhatsApp | WebCrypto encrypts the sticker and audio (AES-256-CBC + HMAC, WhatsApp's media scheme) and uploads them to WhatsApp's media hosts, which allow cross-origin uploads |
 | Send | browser → WhatsApp | one `stickerMessage` carrying the audio in field 26 (see below) |
 
