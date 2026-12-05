@@ -13,11 +13,23 @@ const STATE_COPY = {
   disconnected: 'Not connected',
 };
 
-// QR code first and selected by default; phone number (pairing code) as the alternative.
-const METHODS = [
-  { value: 'qr', label: 'QR code' },
-  { value: 'phone', label: 'Phone number' },
-];
+// Desktop: QR code first and selected. Phone layout: phone number first and selected, since
+// you can't scan a QR shown on the same phone. Same breakpoint as the phone layout in CSS.
+const QR = { value: 'qr', label: 'QR code' };
+const PHONE = { value: 'phone', label: 'Phone number' };
+const PHONE_LAYOUT = '(max-width: 640px)';
+
+function useIsPhoneLayout() {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(PHONE_LAYOUT).matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.(PHONE_LAYOUT);
+    if (!mq) return undefined;
+    const onChange = () => setMatches(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return matches;
+}
 
 function PairingCode({ code }) {
   const [copied, setCopied] = useState(false);
@@ -54,7 +66,10 @@ function PairingCode({ code }) {
 
 export default function ConnectCard({ studio }) {
   const { status, qr, pairingCode, link, unlink } = studio;
-  const [method, setMethod] = useState('qr');
+  const isPhone = useIsPhoneLayout();
+  const methods = isPhone ? [PHONE, QR] : [QR, PHONE];
+  const [chosenMethod, setMethod] = useState(null); // null = follow the layout's default
+  const method = chosenMethod ?? methods[0].value;
   const [country, setCountry] = useState(detectCountry);
   const [ownNumber, setOwnNumber] = useState('');
   const [agreed, setAgreed] = useState(status.savedLogin);
@@ -117,7 +132,7 @@ export default function ConnectCard({ studio }) {
       </div>
 
       {!connected && !reconnecting && !waiting && (
-        <Segmented options={METHODS} value={method} onChange={setMethod} label="How to link" />
+        <Segmented options={methods} value={method} onChange={setMethod} label="How to link" />
       )}
 
       {!connected && usePhone && (
