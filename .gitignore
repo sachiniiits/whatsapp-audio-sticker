@@ -5,8 +5,8 @@ dist/
 !.env.example
 
 # WhatsApp logins and runtime data - never commit
-server/.auth/
-server/data/
+tools/.auth/
+tools/data/
 out/
 
 *.log

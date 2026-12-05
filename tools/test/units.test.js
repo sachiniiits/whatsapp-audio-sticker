@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { proto } from 'baileys';
-import { Limiter, RateLimiter } from '../src/limiter.js';
 import { normalizePhone } from '../src/phone.js';
 import { decodeRaw, formatRaw } from '../src/protobuf-dump.js';
 
@@ -35,26 +34,3 @@ test('decodeRaw shows fields that are unknown to the schema', () => {
   assert.equal(JSON.stringify(proto.Message.decode(raw).toJSON()).includes('999'), false);
 });
 
-test('Limiter caps concurrency', async () => {
-  const limiter = new Limiter(2);
-  let running = 0;
-  let peak = 0;
-  const job = () =>
-    limiter.run(async () => {
-      running++;
-      peak = Math.max(peak, running);
-      await new Promise((r) => setTimeout(r, 20));
-      running--;
-    });
-  await Promise.all([job(), job(), job(), job(), job()]);
-  assert.equal(peak, 2);
-});
-
-test('RateLimiter allows N per window', () => {
-  const rl = new RateLimiter(2, 1000);
-  assert.equal(rl.take('a', 0), 0);
-  assert.equal(rl.take('a', 100), 0);
-  assert.ok(rl.take('a', 200) > 0);
-  assert.equal(rl.take('b', 200), 0);
-  assert.equal(rl.take('a', 1001), 0);
-});

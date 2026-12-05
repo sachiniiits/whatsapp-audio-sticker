@@ -1,14 +1,14 @@
 {
   "name": "whatsapp-audio-sticker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Turn a short video into an animated WhatsApp sticker with sound and send it through a linked-device session.",
+  "description": "Turn a short video into an animated WhatsApp sticker with sound, entirely in the browser. No server.",
   "scripts": {
-    "setup": "npm install --prefix server && npm install --prefix web",
-    "dev:server": "npm run dev --prefix server",
-    "dev:web": "npm run dev --prefix web",
+    "setup": "npm install --prefix web",
+    "dev": "npm run dev --prefix web",
     "build": "npm run build --prefix web",
-    "start": "npm start --prefix server",
-    "test": "npm test --prefix server"
+    "preview": "npm run preview --prefix web",
+    "setup:tools": "npm install --prefix tools",
+    "test": "npm test --prefix tools"
   }
 }

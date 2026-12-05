@@ -27,10 +27,9 @@ export default function ConnectCard({ studio }) {
   async function onLink() {
     setNotice(null);
     try {
-      const s = await link();
-      if (s?.state === 'error') setNotice({ type: 'error', text: s.message });
+      await link();
     } catch (err) {
-      if (err.status !== 401) setNotice({ type: 'error', text: err.message });
+      setNotice({ type: 'error', text: err.message });
     }
   }
 
@@ -43,8 +42,8 @@ export default function ConnectCard({ studio }) {
     setNotice(null);
     try {
       await unlink();
-    } catch (err) {
-      if (err.status !== 401) setNotice({ type: 'error', text: 'Couldn’t unlink. Try again.' });
+    } catch {
+      setNotice({ type: 'error', text: 'Couldn’t unlink. Try again.' });
     }
   }
 
@@ -57,7 +56,7 @@ export default function ConnectCard({ studio }) {
       <div className="card-head">
         <p className="kicker">Step 1</p>
         <h2 className="title-3" id="connect-title">Connect WhatsApp</h2>
-        <p className="secondary">Link this studio as a companion device so stickers go out from your own account.</p>
+        <p className="secondary">Link this browser as a companion device so stickers go out from your own account.</p>
       </div>
 
       <div className={`status-row state-${status.state}`} aria-live="polite">
@@ -111,7 +110,7 @@ export default function ConnectCard({ studio }) {
 
       <p className="footnote with-icon">
         <LockIcon />
-        Private to this browser. Other visitors can’t see or use your WhatsApp.
+        Your login is saved only in this browser, on this device.
       </p>
     </aside>
   );

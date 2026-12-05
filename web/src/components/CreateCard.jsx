@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api.js';
+import { loadConverter } from '../media/convert.js';
 import { Button, Field, Notice, Progress, SpeakerIcon, UploadIcon } from '../ui.jsx';
 import { formatMb, formatSeconds, MAX_SECONDS, MAX_UPLOAD_MB, phoneState, videoState } from '../validation.js';
 
-export default function CreateCard({ studio, onSent }) {
-  const { status, progress, setProgress, handleError } = studio;
+export default function CreateCard({ studio }) {
+  const { status, send } = studio;
+  const [progress, setProgress] = useState(null);
   const [file, setFile] = useState(null);
   const [duration, setDuration] = useState(null);
   const [phone, setPhone] = useState('');
@@ -28,6 +29,8 @@ export default function CreateCard({ studio, onSent }) {
     setDuration(null);
     setMuted(true);
     setFile(f || null);
+    // Start fetching the converter in the background as soon as there's a video to convert.
+    if (f) loadConverter().catch(() => {});
   }
 
   async function submit(e) {
@@ -35,20 +38,15 @@ export default function CreateCard({ studio, onSent }) {
     if (!ready) return;
     setSending(true);
     setNotice(null);
-    setProgress({ stage: 'upload', progress: 2, message: 'Uploading your video…' });
+    setProgress({ progress: 1, message: 'Starting…' });
     try {
-      const result = await api.send(file, phone);
-      setNotice({ type: 'success', text: result.message });
+      const message = await send(file, phone, setProgress);
+      setNotice({ type: 'success', text: message });
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
-      if (result.sendId) setTimeout(() => onSent(result.sendId), 1200);
     } catch (err) {
-      try {
-        handleError(err);
-      } catch {
-        /* handled */
-      }
-      setNotice({ type: 'error', text: err.message });
+      console.error(err);
+      setNotice({ type: 'error', text: err.message || 'Something went wrong. Try again.' });
     } finally {
       setSending(false);
       setTimeout(() => setProgress(null), 1500);
@@ -71,7 +69,7 @@ export default function CreateCard({ studio, onSent }) {
       <div className="card-head">
         <p className="kicker">Steps 2 and 3</p>
         <h2 className="title-3" id="create-title">Make a sound sticker</h2>
-        <p className="secondary">Pick a short clip with sound. We shape it into a 512 × 512 animated sticker under 500 KB and keep the audio in sync.</p>
+        <p className="secondary">Pick a short clip with sound. Your device shapes it into a 512 × 512 animated sticker under 500 KB and keeps the audio in sync.</p>
       </div>
 
       <form onSubmit={submit} className="create-form">
@@ -144,7 +142,7 @@ export default function CreateCard({ studio, onSent }) {
           inputProps={{ inputMode: 'tel', autoComplete: 'tel', placeholder: 'Country code and number' }}
         />
 
-        <Progress progress={sending || progress?.stage === 'done' ? progress : null} />
+        <Progress progress={progress} />
         <Notice notice={notice} onClose={() => setNotice(null)} />
 
         <div className="button-stack">

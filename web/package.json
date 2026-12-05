@@ -9,13 +9,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2",
+    "baileys": "^7.0.2",
+    "idb-keyval": "^6.3.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "socket.io-client": "^4.8.4"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vite-plugin-node-polyfills": "^0.28.0"
   }
 }

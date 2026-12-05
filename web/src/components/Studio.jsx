@@ -1,11 +1,8 @@
-import { useState } from 'react';
-import { api } from '../api.js';
 import ThemeToggle from '../theme.jsx';
-import { useStudio } from '../useStudio.js';
 import { WaveIcon } from '../ui.jsx';
+import { useWhatsApp } from '../useWhatsApp.js';
 import ConnectCard from './ConnectCard.jsx';
 import CreateCard from './CreateCard.jsx';
-import FeedbackSheet from './FeedbackSheet.jsx';
 
 const FAQ = [
   {
@@ -25,20 +22,22 @@ const FAQ = [
     a: 'Short clips of 5 to 10 seconds with one clear subject. Long or busy clips need fewer frames per second to fit WhatsApp’s 500 KB limit, so they look choppier.',
   },
   {
+    q: 'Where does my video go?',
+    a: 'Nowhere but WhatsApp. The conversion runs on your own device, inside this browser tab, and the finished sticker goes straight from here to WhatsApp, end to end encrypted like any other message. There is no server in between.',
+  },
+  {
     q: 'Is my WhatsApp safe?',
-    a: 'Your login stays in the server’s memory, tied to this browser only, and is dropped when you unlink, after 30 idle minutes or when the server restarts. Unofficial connections can still risk account limits, so consider a secondary number.',
+    a: 'Your login is stored only in this browser on this device. Unlink any time to delete it, or remove it from Linked devices on your phone. Unofficial connections can still risk account limits, so consider a secondary number.',
+  },
+  {
+    q: 'Why is the first sticker slower?',
+    a: 'The first time, your browser downloads the video converter (about 32 MB). After that it is cached, and conversions start right away. Keep this tab open while a sticker is sending.',
   },
 ];
 
-export default function Studio({ canSignOut, onSignedOut }) {
-  const studio = useStudio({ onUnauthorized: onSignedOut });
-  const [feedbackFor, setFeedbackFor] = useState(null);
+export default function Studio() {
+  const studio = useWhatsApp();
   const connected = studio.status.state === 'connected';
-
-  async function signOut() {
-    await api.logout().catch(() => {});
-    onSignedOut();
-  }
 
   return (
     <div className="page">
@@ -53,13 +52,8 @@ export default function Studio({ canSignOut, onSignedOut }) {
           <div className="navbar-actions">
             <span className={`pill ${connected ? 'on' : ''}`}>
               <span className="pill-dot" aria-hidden="true" />
-              {connected ? 'WhatsApp connected' : studio.online ? 'Not connected' : 'Offline'}
+              {connected ? 'WhatsApp connected' : 'Not connected'}
             </span>
-            {canSignOut && (
-              <button type="button" className="text-button" onClick={signOut}>
-                Sign out
-              </button>
-            )}
             <ThemeToggle />
           </div>
         </div>
@@ -96,7 +90,7 @@ export default function Studio({ canSignOut, onSignedOut }) {
 
         <div className="studio-grid">
           <ConnectCard studio={studio} />
-          <CreateCard studio={studio} onSent={setFeedbackFor} />
+          <CreateCard studio={studio} />
         </div>
 
         <section className="faq" aria-labelledby="faq-title">
@@ -117,12 +111,11 @@ export default function Studio({ canSignOut, onSignedOut }) {
         </section>
 
         <footer className="footer">
-          <p className="footnote">Unofficial community project. WhatsApp is a trademark of Meta. Unofficial automation can risk account limits, so use a secondary number if you’re unsure.</p>
-          {studio.visits !== null && <p className="caption">{studio.visits.toLocaleString()} visits</p>}
+          <p className="footnote">Runs entirely on your device. No server, no uploads to us.</p>
+          <p className="caption">Unofficial community project. WhatsApp is a trademark of Meta. Unofficial automation can risk account limits, so use a secondary number if you’re unsure.</p>
         </footer>
       </main>
 
-      {feedbackFor && <FeedbackSheet sendId={feedbackFor} onClose={() => setFeedbackFor(null)} />}
     </div>
   );
 }

@@ -2,58 +2,54 @@
 
 Turn a short video into an animated WhatsApp sticker with its sound attached, and send it to any chat from your own account.
 
-It works like WhatsApp Web: you scan a QR code once, the server joins your account as a linked device ([Baileys](https://github.com/WhiskeySockets/Baileys)), converts your clip with ffmpeg and sends the sticker plus its audio.
+**Everything runs on your device, in the browser tab.** There is no server: the page is static files, the video is converted with ffmpeg compiled to WebAssembly, and the tab itself joins your WhatsApp account as a linked device ([Baileys](https://github.com/WhiskeySockets/Baileys), bundled for the browser) and sends the sticker straight to WhatsApp.
 
 > **Unofficial.** WhatsApp's terms don't allow unofficial clients, and accounts that use them can be limited or banned. Test with a secondary number.
 
 ```
-Browser (React + Vite)
-   │  /api/*  +  /socket.io   (same origin)
-   ▼
-Node server (Express, Socket.IO, multer, ffmpeg, Baileys)
-   │  one linked-device connection per browser cookie, in memory, 30 min idle timeout
-   ▼
-WhatsApp
+Your browser tab
+ ├─ React UI
+ ├─ ffmpeg.wasm      video → 512×512 animated WebP (< 500 KB) + Opus audio
+ ├─ Baileys          linked-device WhatsApp client, login saved in IndexedDB
+ └─ WebCrypto        media encryption
+        │  wss://web.whatsapp.com  (Noise-encrypted)
+        │  https://mmg.whatsapp.net (encrypted media upload)
+        ▼
+     WhatsApp
 ```
 
-## Quick start (local)
+## Quick start
 
-Requires Node 20+.
+Requires Node 20+ to build.
 
 ```bash
-npm run setup          # installs server/ and web/ (ffmpeg comes from ffmpeg-static)
-npm test               # 18 tests: media pipeline, API, parsing
-npm run dev:server     # http://localhost:3001
-npm run dev:web        # http://localhost:5173  (proxies /api and /socket.io to :3001)
+npm run setup     # installs web/
+npm run dev       # http://localhost:5173
+npm run build     # static site in web/dist
+npm run preview   # serve the build locally
 ```
-
-Or build once and let the server host everything: `npm run build && npm start`, then open http://localhost:3001.
 
 ## How it works
 
-| Step | What happens |
-|---|---|
-| Upload | `POST /api/send` (multipart: `video`, `phone`), up to 100 MB |
-| Video | trimmed to 25 s, scaled to fit 512 × 512 with transparent padding, encoded as animated WebP. Tries 15, 12, 10, 8 and 6 fps (lowering quality each step) until it is under 500 KB |
-| Audio | extracted as mono Opus/OGG at 48 kHz, cut to the same length, with a 64-bar voice-note waveform |
-| Send | sticker uploaded and sent (`isAnimated: true`), then the audio is attached (see audio modes below) |
-| Cleanup | uploaded and converted files are deleted after every attempt; phone numbers are never stored |
+| Step | Where | What happens |
+|---|---|---|
+| Link | browser ↔ WhatsApp | Baileys opens WhatsApp's WebSocket from the page and shows the linking QR. The login is stored in this browser's IndexedDB and restored on the next visit |
+| Convert | your device | ffmpeg.wasm (about 32 MB, downloaded once and cached) trims to 25 s, shrinks once to a 512 px 15 fps intermediate, then encodes animated WebP, trying 15, 12, 10, 8 and 6 fps until it is under 500 KB. The audio becomes mono Opus/OGG with a 64-bar waveform |
+| Encrypt + upload | browser → WhatsApp | WebCrypto encrypts the sticker and audio (AES-256-CBC + HMAC, WhatsApp's media scheme) and uploads them to WhatsApp's media hosts, which allow cross-origin uploads |
+| Send | browser → WhatsApp | one `stickerMessage` carrying the audio in field 26 (see below) |
 
-Live progress, the QR code and the connection status reach the browser over Socket.IO (`job:progress`, `whatsapp:qr`, `whatsapp:status`).
+Nothing is sent anywhere except WhatsApp, and no one but you holds the login. Unlink on the page to log the device out and delete the stored login.
 
-### API
+### Browser build notes
 
-| Route | Purpose |
-|---|---|
-| `GET /api/session` | `{ authRequired, authenticated }` |
-| `POST /api/login` / `POST /api/logout` | optional studio password |
-| `GET /api/status` | WhatsApp connection state for this browser |
-| `POST /api/link` / `POST /api/unlink` | start linking (QR) / log out and delete the login |
-| `POST /api/send` | convert and send; returns `{ message, sendId }` |
-| `POST /api/feedback` | `{ sendId, result: sound \| no-sound \| not-received, device }` |
-| `POST /api/visit`, `GET /api/stats`, `GET /api/health` | counters and health |
+Baileys targets Node, so `web/vite.config.js` swaps in browser equivalents:
+- `crypto`, `buffer`, `events`, `zlib` and similar come from `vite-plugin-node-polyfills`.
+- `ws` becomes `src/shims/ws.js`, a wrapper around the browser WebSocket.
+- `async_hooks` becomes `src/shims/async-hooks.js`.
+- `fs`, `child_process` and the optional image and preview libraries are stubbed. The app never needs them: media encryption and upload live in `src/wa/media.js`.
+- `src/shims/node-runtime.js` adds Node's timer `unref()`.
 
-Every POST must carry `X-Local-Client: sound-sticker-web` (a simple CSRF guard).
+Baileys (about 1.5 MB gzipped) loads after the page paints. The converter loads when you pick a video.
 
 ## Audio attach modes
 
@@ -64,71 +60,50 @@ message StickerMessage { oneof audio { AudioMessage audioMessage = 26; } ... }
 message Message        { optional FutureProofMessage audioStickerMessage = 134; ... }
 ```
 
-`server/src/whatsapp/proto-ext.js` teaches Baileys' encoder both fields. Choose the mode with `AUDIO_MODE`:
+`web/src/wa/proto-ext.js` teaches Baileys' encoder both fields.
 
-| Mode | What is sent | Notes |
-|---|---|---|
-| `embedded` (default) | one `stickerMessage` with the Opus audio inside (field 26) | Apps without sticker sound still show the animated sticker |
-| `audio-sticker` | the same sticker wrapped in `audioStickerMessage` (field 134) | Try this if `embedded` stays silent on an up-to-date Android phone |
-| `associated` | sticker, then an `AudioMessage` linked by `MessageAssociation` | Earlier guess; Android ignores it |
-| `voice-note` | sticker, then a normal voice note | Always plays, but as a separate bubble |
-| `sticker-only` | the sticker alone | |
+| Mode | What is sent |
+|---|---|
+| `embedded` (default, tested working on Android) | one `stickerMessage` with the Opus audio inside (field 26) |
+| `audio-sticker` | the same sticker wrapped in `audioStickerMessage` (field 134) |
+| `voice-note` | the sticker, then a normal voice note |
 
-### Capturing a real sound sticker
-
-If you have a sound sticker that plays, you can record its exact structure. `npm run cli:capture` (inside `server/`) links a test account and saves every incoming sticker, audio or associated message to `server/data/captures/`. It saves Baileys' decoded JSON **and** a schema-less dump of the raw protobuf bytes, so fields Baileys doesn't know about yet still show up.
-
-Linked devices get a copy of everything you send, so you need only one account:
-
-1. In `server/`, run `npm run cli:capture` and scan the QR. Or run the server with `CAPTURE_MESSAGES=true`.
-2. Forward the working sound sticker to your own "Message yourself" chat.
-3. Read the printed tree (saved under `server/data/captures/`) and compare it with what `send.js` builds.
-
-Other CLI tools: `npm run cli:link` (link from the terminal, `--logout` to unlink) and `npm run cli:convert -- clip.mp4 out/` (pipeline only, no WhatsApp).
-
-## Configuration
-
-Copy `.env.example` to `.env` (repo root or `server/`). Main settings:
-
-| Variable | Default | |
-|---|---|---|
-| `COOKIE_SECRET` | none | **required** in production |
-| `STUDIO_PASSWORD` | empty | set it to put the studio behind a password |
-| `AUDIO_MODE` / `AUDIO_PTT` | `embedded` / `true` | see above |
-| `CAPTURE_MESSAGES` | `false` | save the wire format of stickers/audio you send to `DATA_DIR/captures` |
-| `PERSIST_LOGINS` | `false` | `true` saves logins to `DATA_DIR/sessions` so "Reconnect" survives restarts |
-| `SESSION_IDLE_MINUTES` | `30` | idle sessions are logged out (memory mode) or closed (persist mode) |
-| `MAX_UPLOAD_MB`, `MAX_SECONDS`, `MAX_STICKER_KB` | `100`, `25`, `500` | media limits |
-| `MAX_CONCURRENT_JOBS` | `2` | parallel ffmpeg jobs; the rest queue |
-| `SENDS_PER_WINDOW`, `SEND_WINDOW_MINUTES` | `10`, `10` | per-browser rate limit |
-| `FFMPEG_PATH`, `FFPROBE_PATH` | ffmpeg-static | use a system ffmpeg instead |
+To try another mode, run `localStorage.setItem('ss-audio-mode', 'audio-sticker')` in the browser console. Sticker sound plays when you tap the sticker in up-to-date WhatsApp for Android. iPhone, Web and Desktop currently show the animation only.
 
 ## Deploy
 
-Run it on one always-on server (a VPS or EC2 box): the WhatsApp connections are long-lived WebSockets, which serverless hosts can't keep open.
+It is a static site, so any static host works. On Vercel:
+- **Root Directory:** `web`
+- **Framework:** Vite
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+
+No environment variables or special headers are needed: single-threaded ffmpeg.wasm doesn't require cross-origin isolation.
+
+## Developer tools (optional)
+
+`tools/` holds Node command-line helpers used during development. The app doesn't need them.
 
 ```bash
-cp .env.example .env      # set DOMAIN and COOKIE_SECRET (openssl rand -hex 32)
-docker compose up -d --build
+npm run setup:tools
+cd tools
+npm run link                         # link a test account from the terminal (QR in the terminal)
+npm run send -- clip.mp4 <number>    # convert with native ffmpeg and send
+npm run capture                      # record the wire format of stickers/audio you send, incl. unknown fields
+npm run convert -- clip.mp4 out/     # conversion only
+npm test                             # 12 tests: pipeline, protobuf extension, parsing
 ```
 
-That starts the app (Debian ffmpeg, Node 22, data in a volume) behind Caddy, which handles HTTPS automatically.
-
-**Split hosting (frontend on Vercel or Netlify):** build `web/` and add rewrites from `/api/:path*` and `/socket.io/:path*` to the server. Socket.IO stays on long-polling through those proxies, which works fine. Then set `SECURE_COOKIES=true` and `TRUST_PROXY=1` on the server.
+`capture` is how to study a sticker made by another app: link it, forward the sticker to "Message yourself", and read the raw protobuf tree saved under `tools/data/captures/`.
 
 ## Project layout
 
 ```
-server/
-  src/index.js            HTTP + Socket.IO bootstrap
-  src/app.js              REST routes, upload handling, send job
-  src/sessions.js         per-browser WhatsApp sessions, idle sweep
-  src/media.js            ffmpeg pipeline (WebP ladder, Opus, waveform)
-  src/whatsapp/           Baileys connection, auth state, send strategies
-  src/protobuf-dump.js    schema-less protobuf decoder for captures
-  scripts/                link / send / capture / convert CLIs
-  test/                   node:test suites
 web/
-  src/components/         Studio, Connect and Create cards, feedback sheet, login
-  src/ui.jsx, styles.css  buttons, fields and tokens from the design rules
+  src/components/      Studio, Connect and Create cards
+  src/wa/              browser WhatsApp client, IndexedDB auth, media crypto/upload, send modes
+  src/media/           ffmpeg.wasm conversion pipeline
+  src/shims/           browser stand-ins for Node modules Baileys expects
+  scripts/             generator for the messaging doodle background
+tools/                 optional Node CLIs (link, send, capture, convert) and tests
 ```

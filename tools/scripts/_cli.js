@@ -2,7 +2,7 @@
 import path from 'node:path';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
-import { SERVER_ROOT } from '../src/config.js';
+import { TOOLS_ROOT } from '../src/config.js';
 import { makeFileAuthState } from '../src/whatsapp/auth-state.js';
 import { WhatsAppConnection } from '../src/whatsapp/connection.js';
 
@@ -24,11 +24,11 @@ export function parseArgs(argv = process.argv.slice(2)) {
 export const cliLogger = (level = process.env.LOG_LEVEL || 'warn') => pino({ level });
 
 /**
- * Connect with a login saved under server/.auth/<name>. Shows a QR in the terminal the
+ * Connect with a login saved under tools/.auth/<name>. Shows a QR in the terminal the
  * first time. Resolves once WhatsApp is connected.
  */
 export async function connectCli({ authName = 'cli', logger = cliLogger(), onConnection } = {}) {
-  const folder = path.join(SERVER_ROOT, '.auth', authName);
+  const folder = path.join(TOOLS_ROOT, '.auth', authName);
   const conn = new WhatsAppConnection({ createAuth: () => makeFileAuthState(folder), logger, browserName: 'Sound Sticker CLI' });
   onConnection?.(conn);
   await new Promise((resolve, reject) => {

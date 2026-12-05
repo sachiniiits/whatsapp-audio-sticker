@@ -1,0 +1,24 @@
+{
+  "name": "sound-sticker-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Developer CLI tools: link a WhatsApp test account, capture message wire formats, convert and send stickers from the terminal.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "link": "node scripts/link-cli.js",
+    "send": "node scripts/send-cli.js",
+    "capture": "node scripts/capture.js",
+    "convert": "node scripts/convert-cli.js"
+  },
+  "dependencies": {
+    "baileys": "^7.0.2",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

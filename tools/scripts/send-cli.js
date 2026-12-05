@@ -1,5 +1,5 @@
 // Phase 1: convert a video and send it as a sound sticker using the CLI login.
-//   npm run cli:send -- <video> <phone> [--mode associated|voice-note|sticker-only] [--assoc 11] [--no-ptt] [--auth cli]
+//   npm run send -- <video> <phone> [--mode associated|voice-note|sticker-only] [--assoc 11] [--no-ptt] [--auth cli]
 // Tip: send to your own number first; it lands in "Message yourself".
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -14,7 +14,7 @@ const { positional, flags } = parseArgs();
 const [input, phoneArg] = positional;
 const digits = normalizePhone(phoneArg || '');
 if (!input || !digits) {
-  console.error('Usage: npm run cli:send -- <video> <phone-with-country-code> [--mode associated|voice-note|sticker-only] [--assoc N]');
+  console.error('Usage: npm run send -- <video> <phone-with-country-code> [--mode associated|voice-note|sticker-only] [--assoc N]');
   process.exit(1);
 }
 

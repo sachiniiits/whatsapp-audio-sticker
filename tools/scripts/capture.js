@@ -3,11 +3,11 @@
 // Link an account here, then send a sound sticker that you know works (from the reference
 // site or an official WhatsApp build) to your own number, or forward one from your phone.
 // Linked devices get a copy of what you send, so this tool sees the exact message.
-// Captures go to server/data/captures/ with Baileys' JSON plus a raw protobuf dump.
+// Captures go to tools/data/captures/ with Baileys' JSON plus a raw protobuf dump.
 //
-//   npm run cli:capture                 -> uses .auth/capture, only messages you send
-//   npm run cli:capture -- --incoming   -> also messages from others
-//   npm run cli:capture -- --all        -> every message type, not just stickers/audio
+//   npm run capture                 -> uses .auth/capture, only messages you send
+//   npm run capture -- --incoming   -> also messages from others
+//   npm run capture -- --all        -> every message type, not just stickers/audio
 import path from 'node:path';
 import { config } from '../src/config.js';
 import { installRawCapture, isInteresting, saveCapture } from '../src/capture.js';

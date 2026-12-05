@@ -1,0 +1,151 @@
+// One linked-device WhatsApp connection living in this browser tab.
+//   disconnected -> connecting -> qr -> connected   (or error)
+import makeWASocket, { Browsers, DisconnectReason, fetchLatestBaileysVersion } from 'baileys';
+import { clearAuthState, hasSavedLogin, loadAuthState } from './auth-store.js';
+
+const quietLogger = {
+  level: 'warn',
+  child() {
+    return this;
+  },
+  trace() {},
+  debug() {},
+  info() {},
+  warn: (...a) => console.warn('[whatsapp]', ...a),
+  error: (...a) => console.error('[whatsapp]', ...a),
+  fatal: (...a) => console.error('[whatsapp]', ...a),
+};
+
+let cachedVersion;
+async function waVersion() {
+  if (cachedVersion !== undefined) return cachedVersion;
+  try {
+    cachedVersion = (await fetchLatestBaileysVersion()).version;
+  } catch {
+    cachedVersion = null; // use Baileys' built-in default
+  }
+  return cachedVersion;
+}
+
+class WhatsAppClient extends EventTarget {
+  constructor() {
+    super();
+    this.sock = null;
+    this.status = { state: 'disconnected', message: 'WhatsApp is not linked.', savedLogin: false };
+    this.qr = '';
+    this.closedByUser = false;
+    this.reconnectAttempts = 0;
+  }
+
+  get connected() {
+    return this.status.state === 'connected';
+  }
+
+  setStatus(state, message, extra = {}) {
+    this.status = { ...this.status, state, message, ...extra };
+    this.dispatchEvent(new CustomEvent('change'));
+  }
+
+  setQr(qr) {
+    this.qr = qr;
+    this.dispatchEvent(new CustomEvent('change'));
+  }
+
+  /** On page load: reconnect a login saved on this device. */
+  async restore() {
+    if (await hasSavedLogin()) {
+      this.status.savedLogin = true;
+      await this.connect();
+    }
+  }
+
+  async connect() {
+    if (this.sock && ['connecting', 'qr', 'connected'].includes(this.status.state)) return;
+    this.closedByUser = false;
+    this.setStatus('connecting', this.status.savedLogin ? 'Reconnecting to WhatsApp…' : 'Starting a secure link…');
+    try {
+      const auth = await loadAuthState();
+      const version = await waVersion();
+      const sock = makeWASocket({
+        auth: auth.state,
+        logger: quietLogger,
+        ...(version ? { version } : {}),
+        browser: Browsers.appropriate('Sound Sticker'),
+        markOnlineOnConnect: false,
+        syncFullHistory: false,
+        generateHighQualityLinkPreview: false,
+        getMessage: async () => undefined,
+      });
+      this.sock = sock;
+      sock.ev.on('creds.update', auth.saveCreds);
+      sock.ev.on('connection.update', (u) => this.onUpdate(sock, u));
+    } catch (err) {
+      this.setStatus('error', `Couldn't start WhatsApp: ${err.message}`);
+    }
+  }
+
+  onUpdate(sock, { connection, lastDisconnect, qr }) {
+    if (sock !== this.sock) return;
+    if (qr) {
+      this.setQr(qr);
+      this.setStatus('qr', 'Scan the code with WhatsApp on your phone.');
+    }
+    if (connection === 'open') {
+      this.reconnectAttempts = 0;
+      this.setQr('');
+      const who = sock.user?.name || sock.user?.id?.split(':')[0] || 'your account';
+      this.setStatus('connected', `Linked as ${who}.`, { savedLogin: true });
+    }
+    if (connection === 'close') {
+      const code = lastDisconnect?.error?.output?.statusCode;
+      this.sock = null;
+      this.setQr('');
+      if (this.closedByUser) return;
+      if (code === DisconnectReason.loggedOut) {
+        clearAuthState();
+        this.setStatus('disconnected', 'This device was logged out from your phone. Link again to continue.', { savedLogin: false });
+        return;
+      }
+      if (code === DisconnectReason.timedOut && !this.status.savedLogin) {
+        this.setStatus('disconnected', 'The QR code expired. Ask for a new one.');
+        return;
+      }
+      if (code === DisconnectReason.connectionReplaced) {
+        this.setStatus('error', 'This login is open in another tab. Use that tab, or reconnect here.');
+        return;
+      }
+      if (this.reconnectAttempts < 5) {
+        this.reconnectAttempts++;
+        const delay = code === DisconnectReason.restartRequired ? 0 : Math.min(15000, 1000 * 2 ** this.reconnectAttempts);
+        this.setStatus('connecting', 'Reconnecting to WhatsApp…');
+        setTimeout(() => !this.closedByUser && this.connect(), delay);
+        return;
+      }
+      this.setStatus('error', 'Lost the connection to WhatsApp. Try reconnecting.');
+    }
+  }
+
+  /** Log this device out of WhatsApp and delete the login from this browser. */
+  async logout() {
+    this.closedByUser = true;
+    const sock = this.sock;
+    this.sock = null;
+    try {
+      if (sock && this.connected) await sock.logout();
+      else sock?.end(undefined);
+    } catch {
+      /* already gone */
+    }
+    await clearAuthState();
+    this.setQr('');
+    this.setStatus('disconnected', 'Unlinked. Your login was deleted from this browser.', { savedLogin: false });
+  }
+
+  async resolveJid(digits) {
+    if (!this.sock || !this.connected) throw new Error('Connect WhatsApp first.');
+    const [result] = await this.sock.onWhatsApp(digits);
+    return result?.exists ? result.jid : null;
+  }
+}
+
+export const whatsapp = new WhatsAppClient();
