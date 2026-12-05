@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { detectCountry, rememberCountry, resolvePhone } from '../countries.js';
 import { loadConverter } from '../media/convert.js';
-import { Button, Field, Notice, Progress, SpeakerIcon, UploadIcon } from '../ui.jsx';
-import { formatMb, formatSeconds, MAX_SECONDS, MAX_UPLOAD_MB, phoneState, videoState } from '../validation.js';
+import { Button, Notice, Progress, SpeakerIcon, UploadIcon } from '../ui.jsx';
+import { formatMb, formatSeconds, MAX_SECONDS, MAX_UPLOAD_MB, videoState } from '../validation.js';
+import PhoneField from './PhoneField.jsx';
 
 export default function CreateCard({ studio }) {
   const { status, send } = studio;
@@ -21,7 +23,8 @@ export default function CreateCard({ studio }) {
 
   const connected = status.state === 'connected';
   const video = videoState(file);
-  const phoneCheck = phoneState(phone);
+  const [country, setCountry] = useState(detectCountry);
+  const phoneCheck = resolvePhone(country, phone);
   const ready = connected && video.valid && phoneCheck.valid && !sending;
 
   function pick(f) {
@@ -40,7 +43,7 @@ export default function CreateCard({ studio }) {
     setNotice(null);
     setProgress({ progress: 1, message: 'Starting…' });
     try {
-      const message = await send(file, phone, setProgress);
+      const message = await send(file, phoneCheck.digits, setProgress);
       setNotice({ type: 'success', text: message });
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
@@ -130,16 +133,15 @@ export default function CreateCard({ studio }) {
           )}
         </div>
 
-        <Field
-          label="Send to"
+        <PhoneField
+          country={country}
+          onCountryChange={(c) => {
+            setCountry(c);
+            rememberCountry(c);
+          }}
           value={phone}
           onChange={setPhone}
-          leading="+"
-          valid={phoneCheck.valid}
-          error={phoneCheck.error}
-          hint="Country code, then the number. For example 91 98765 43210."
-          validHint={phoneCheck.valid ? `Sends to +${phoneCheck.digits}. Use your own number to get it in “Message yourself”.` : null}
-          inputProps={{ inputMode: 'tel', autoComplete: 'tel', placeholder: 'Country code and number' }}
+          check={phoneCheck}
         />
 
         <Progress progress={progress} />

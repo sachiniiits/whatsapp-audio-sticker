@@ -8,18 +8,6 @@ export function normalizePhone(input) {
   return digits;
 }
 
-export function phoneState(value) {
-  const trimmed = value.trim();
-  if (!trimmed) return { valid: false, error: null };
-  if (/[^\d\s+\-().]/.test(trimmed)) return { valid: false, error: 'Use digits only, starting with the country code.' };
-  const digits = normalizePhone(trimmed);
-  if (!digits) {
-    const raw = trimmed.replace(/\D/g, '');
-    if (raw.startsWith('0') && !raw.startsWith('00')) return { valid: false, error: 'Start with the country code instead of 0.' };
-    return { valid: false, error: 'Enter 8 to 15 digits, starting with the country code.' };
-  }
-  return { valid: true, digits };
-}
 
 export const MAX_UPLOAD_MB = 100;
 export const MAX_SECONDS = 25;
