@@ -4,8 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4f0" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121212" />
+    <meta name="theme-color" content="#f6f4f0" />
+    <script>
+      // Apply the saved theme (or the system one on a first visit) before first paint.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem('ss-theme'); } catch (e) {}
+        var theme = saved === 'light' || saved === 'dark' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#121212' : '#f6f4f0';
+      })();
+    </script>
     <title>Sound Sticker: WhatsApp stickers with sound</title>
     <meta name="description" content="Turn a short video into an animated WhatsApp sticker with its sound, and send it straight to a chat." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

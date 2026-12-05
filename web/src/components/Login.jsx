@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import ThemeToggle from '../theme.jsx';
 import { Button, Field, Notice, WaveIcon } from '../ui.jsx';
 
 export default function Login({ onSignedIn }) {
@@ -24,6 +25,7 @@ export default function Login({ onSignedIn }) {
 
   return (
     <main className="page page-center">
+      <ThemeToggle className="theme-toggle-corner" />
       <form className="card login-card glide" onSubmit={submit}>
         <span className="app-mark large">
           <WaveIcon />

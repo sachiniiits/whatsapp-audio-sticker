@@ -1,6 +1,7 @@
-/* Apple HIG semantic tokens. Dark values come straight from the Rules reference. */
+/* Apple HIG semantic tokens. Dark values come straight from the Rules reference.
+   The theme is chosen by data-theme on <html> (set before first paint in index.html). */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
 
   --label: #000;
@@ -23,26 +24,25 @@
   --glide: 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --label: #fff;
-    --label2: rgba(235, 235, 245, 0.62);
-    --label3: rgba(235, 235, 245, 0.32);
-    --sep: rgba(84, 84, 88, 0.65);
-    --bg: #121212;
-    --bg-pattern: url("/pattern/messaging-pattern-dark.svg");
-    --bg2: #1c1c1e;
-    --bg3: #2c2c2e;
-    --fill: #3a3a3c;
-    --fill-strong: #48484a;
-    --tint: #0a84ff;
-    --tint-soft: rgba(10, 132, 255, 0.18);
-    --green: #30d158;
-    --red: #ff453a;
-    --orange: #ff9f0a;
-    --bar: rgba(18, 18, 18, 0.72);
-    --shadow: none;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --label: #fff;
+  --label2: rgba(235, 235, 245, 0.62);
+  --label3: rgba(235, 235, 245, 0.32);
+  --sep: rgba(84, 84, 88, 0.65);
+  --bg: #121212;
+  --bg-pattern: url("/pattern/messaging-pattern-dark.svg");
+  --bg2: #1c1c1e;
+  --bg3: #2c2c2e;
+  --fill: #3a3a3c;
+  --fill-strong: #48484a;
+  --tint: #0a84ff;
+  --tint-soft: rgba(10, 132, 255, 0.18);
+  --green: #30d158;
+  --red: #ff453a;
+  --orange: #ff9f0a;
+  --bar: rgba(18, 18, 18, 0.72);
+  --shadow: none;
 }
 
 *,
@@ -366,10 +366,8 @@ input {
   text-shadow: none;
   cursor: default;
 }
-@media (prefers-color-scheme: dark) {
-  .btn:disabled {
-    background: #1f1f21;
-  }
+[data-theme="dark"] .btn:disabled {
+  background: #1f1f21;
 }
 .button-stack {
   display: flex;
@@ -892,10 +890,8 @@ input {
   font-weight: 600;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
-@media (prefers-color-scheme: dark) {
-  .segmented button.on {
-    background: #636366;
-  }
+[data-theme="dark"] .segmented button.on {
+  background: #636366;
 }
 
 .sheet-backdrop {
@@ -966,6 +962,26 @@ input {
 }
 .footer .footnote {
   max-width: 640px;
+}
+
+/* ---------- Theme toggle ---------- */
+.theme-toggle {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+}
+.theme-toggle .icon {
+  width: 22px;
+  height: 22px;
+}
+.theme-toggle-corner {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 10;
 }
 
 /* ---------- Motion: one grow-and-shrink glide ---------- */

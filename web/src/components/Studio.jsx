@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import ThemeToggle from '../theme.jsx';
 import { useStudio } from '../useStudio.js';
 import { WaveIcon } from '../ui.jsx';
 import ConnectCard from './ConnectCard.jsx';
@@ -59,6 +60,7 @@ export default function Studio({ canSignOut, onSignedOut }) {
                 Sign out
               </button>
             )}
+            <ThemeToggle />
           </div>
         </div>
       </header>
