@@ -5,6 +5,15 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const SERVER_ROOT = path.resolve(here, '..');
 
+// Load .env from the repo root or server/ when present (real env vars win).
+for (const file of [path.join(SERVER_ROOT, '.env'), path.join(SERVER_ROOT, '..', '.env')]) {
+  try {
+    process.loadEnvFile(file);
+  } catch {
+    /* no file */
+  }
+}
+
 const num = (value, fallback) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;

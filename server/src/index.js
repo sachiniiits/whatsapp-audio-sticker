@@ -11,7 +11,8 @@ const logger = pino({ level: config.logLevel });
 const waLogger = logger.child({ module: 'baileys' }, { level: process.env.BAILEYS_LOG_LEVEL || 'warn' });
 
 if (config.cookieSecret === 'change-me-in-production' && process.env.NODE_ENV === 'production') {
-  logger.warn('COOKIE_SECRET is not set; set it to a long random string in production.');
+  logger.fatal('COOKIE_SECRET is not set. Set it to a long random string (e.g. `openssl rand -hex 32`).');
+  process.exit(1);
 }
 
 function parseCookies(header = '') {

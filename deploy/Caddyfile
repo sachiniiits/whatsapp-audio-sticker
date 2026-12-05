@@ -1,0 +1,8 @@
+{$DOMAIN} {
+	encode zstd gzip
+	# Uploads can be up to 100 MB.
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy app:3001
+}

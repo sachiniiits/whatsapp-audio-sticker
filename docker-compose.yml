@@ -1,0 +1,34 @@
+# Single-server deploy: the app plus Caddy for automatic HTTPS.
+#   1. Point your domain's DNS at the server.
+#   2. cp .env.example .env and fill it in (DOMAIN, COOKIE_SECRET, ...).
+#   3. docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SECURE_COOKIES: "true"
+      TRUST_PROXY: "1"
+    volumes:
+      - app-data:/data
+    expose:
+      - "3001"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - app
+
+volumes:
+  app-data:
+  caddy-data:
