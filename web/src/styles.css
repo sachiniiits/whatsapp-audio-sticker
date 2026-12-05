@@ -1161,6 +1161,20 @@ input {
   margin-top: 4px;
 }
 
+/* ---------- Theme change: subtle cross-fade ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.4s;
+  animation-timing-function: ease;
+}
+/* Fallback for browsers without View Transitions. */
+.theme-fading,
+.theme-fading *,
+.theme-fading *::before,
+.theme-fading *::after {
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease, fill 0.35s ease, stroke 0.35s ease !important;
+}
+
 /* ---------- Theme toggle: a plain round icon button ---------- */
 .theme-toggle {
   flex: none;

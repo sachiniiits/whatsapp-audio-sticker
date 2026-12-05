@@ -5,7 +5,7 @@ const BAR_COLOR = { light: '#f6f4f0', dark: '#121212' };
 
 const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
-function applyTheme(theme) {
+function setThemeNow(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOR[theme]);
   try {
@@ -13,6 +13,26 @@ function applyTheme(theme) {
   } catch {
     /* private mode */
   }
+}
+
+/**
+ * Switch theme with a subtle cross-fade. View Transitions fade everything at once, including
+ * the doodle background; other browsers get a short colour transition; Reduce Motion is instant.
+ */
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    setThemeNow(theme);
+    return;
+  }
+  if (document.startViewTransition) {
+    document.startViewTransition(() => setThemeNow(theme));
+    return;
+  }
+  root.classList.add('theme-fading');
+  setThemeNow(theme);
+  clearTimeout(applyTheme.timer);
+  applyTheme.timer = setTimeout(() => root.classList.remove('theme-fading'), 400);
 }
 
 const SunIcon = () => (
