@@ -69,7 +69,6 @@ export class WhatsAppConnection extends EventEmitter {
       browser: Browsers.appropriate(this.browserName),
       markOnlineOnConnect: false,
       syncFullHistory: false,
-      shouldSyncHistoryMessage: () => false,
       generateHighQualityLinkPreview: false,
       getMessage: async () => undefined,
     });
