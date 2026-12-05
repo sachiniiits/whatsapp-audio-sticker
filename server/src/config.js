@@ -54,13 +54,14 @@ export const config = {
   sendsPerWindow: num(process.env.SENDS_PER_WINDOW, 10),
   sendWindowMinutes: num(process.env.SEND_WINDOW_MINUTES, 10),
 
-  // How the audio is attached to the sticker. See README "Audio attach modes".
-  //   associated  - sticker, then an audio message linked to it via MessageAssociation (default)
-  //   voice-note  - sticker, then a normal voice note (always works, but is a separate bubble)
+  // How the audio travels with the sticker. See README "Audio attach modes".
+  //   embedded       - audio inside the sticker (StickerMessage.audioMessage, field 26) (default)
+  //   audio-sticker  - same, wrapped in Message.audioStickerMessage (field 134)
+  //   associated     - sticker, then an audio message linked via MessageAssociation
+  //   voice-note     - sticker, then a normal voice note (always plays, separate bubble)
   //   sticker-only
-  audioMode: process.env.AUDIO_MODE || 'associated',
-  // Numeric MessageAssociation.AssociationType used in "associated" mode.
-  // Confirm the real value with `npm run cli:capture` (see README, Phase 0).
+  audioMode: process.env.AUDIO_MODE || 'embedded',
+  // Numeric MessageAssociation.AssociationType used in "associated" mode only.
   audioAssociationType: num(process.env.AUDIO_ASSOCIATION_TYPE, 11),
   // Mark the attached audio as push-to-talk (voice note style).
   audioPtt: bool(process.env.AUDIO_PTT, true),

@@ -22,7 +22,7 @@ Requires Node 20+.
 
 ```bash
 npm run setup          # installs server/ and web/ (ffmpeg comes from ffmpeg-static)
-npm test               # 14 tests: media pipeline, API, parsing
+npm test               # 18 tests: media pipeline, API, parsing
 npm run dev:server     # http://localhost:3001
 npm run dev:web        # http://localhost:5173  (proxies /api and /socket.io to :3001)
 ```
@@ -57,23 +57,32 @@ Every POST must carry `X-Local-Client: sound-sticker-web` (a simple CSRF guard).
 
 ## Audio attach modes
 
-WhatsApp's protocol definitions in Baileys have **no audio field on `StickerMessage`**, so how a "sound sticker" is linked to its audio has to be confirmed from a real one. The server supports three modes (`AUDIO_MODE`):
+Newer WhatsApp clients define two fields that Baileys' bundled protocol doesn't have yet (source: [whatsmeow's `WAWebProtobufsE2E.proto`](https://github.com/tulir/whatsmeow/blob/main/proto/waE2E/WAWebProtobufsE2E.proto)):
+
+```
+message StickerMessage { oneof audio { AudioMessage audioMessage = 26; } ... }
+message Message        { optional FutureProofMessage audioStickerMessage = 134; ... }
+```
+
+`server/src/whatsapp/proto-ext.js` teaches Baileys' encoder both fields. Choose the mode with `AUDIO_MODE`:
 
 | Mode | What is sent | Notes |
 |---|---|---|
-| `associated` (default) | sticker, then an `AudioMessage` wrapped in `associatedChildMessage` whose `messageContextInfo.messageAssociation.parentMessageKey` points at the sticker | The same envelope WhatsApp uses for album children and HD dual uploads. `AUDIO_ASSOCIATION_TYPE` sets the type number and **must be confirmed** (Phase 0 below) |
-| `voice-note` | sticker, then a normal voice note | Always plays on every device, but shows as a separate bubble |
+| `embedded` (default) | one `stickerMessage` with the Opus audio inside (field 26) | Apps without sticker sound still show the animated sticker |
+| `audio-sticker` | the same sticker wrapped in `audioStickerMessage` (field 134) | Try this if `embedded` stays silent on an up-to-date Android phone |
+| `associated` | sticker, then an `AudioMessage` linked by `MessageAssociation` | Earlier guess; Android ignores it |
+| `voice-note` | sticker, then a normal voice note | Always plays, but as a separate bubble |
 | `sticker-only` | the sticker alone | |
 
-### Phase 0: confirm the real structure
+### Capturing a real sound sticker
 
-`npm run cli:capture` (inside `server/`) links a test account and saves every incoming sticker, audio or associated message to `server/data/captures/`. It saves Baileys' decoded JSON **and** a schema-less dump of the raw protobuf bytes, so fields Baileys doesn't know about yet still show up.
+If you have a sound sticker that plays, you can record its exact structure. `npm run cli:capture` (inside `server/`) links a test account and saves every incoming sticker, audio or associated message to `server/data/captures/`. It saves Baileys' decoded JSON **and** a schema-less dump of the raw protobuf bytes, so fields Baileys doesn't know about yet still show up.
 
-1. In `server/`, run `npm run cli:capture` and scan the QR with **test account B**.
-2. Send B a sound sticker, either from an official WhatsApp build that can make one, or from the reference site linked to **test account A**.
-3. Read the printed tree. Look at the `association` line (`type=…`) and any unexpected field numbers.
-4. Put what you find into `.env` (`AUDIO_ASSOCIATION_TYPE=<n>`), or adjust `server/src/whatsapp/send.js` if the structure differs.
-5. Check it with `npm run cli:send -- clip.mp4 <your-number>` and tap the sticker on an up-to-date Android phone.
+Linked devices get a copy of everything you send, so you need only one account:
+
+1. In `server/`, run `npm run cli:capture` and scan the QR. Or run the server with `CAPTURE_MESSAGES=true`.
+2. Forward the working sound sticker to your own "Message yourself" chat.
+3. Read the printed tree (saved under `server/data/captures/`) and compare it with what `send.js` builds.
 
 Other CLI tools: `npm run cli:link` (link from the terminal, `--logout` to unlink) and `npm run cli:convert -- clip.mp4 out/` (pipeline only, no WhatsApp).
 
@@ -85,7 +94,8 @@ Copy `.env.example` to `.env` (repo root or `server/`). Main settings:
 |---|---|---|
 | `COOKIE_SECRET` | none | **required** in production |
 | `STUDIO_PASSWORD` | empty | set it to put the studio behind a password |
-| `AUDIO_MODE` / `AUDIO_ASSOCIATION_TYPE` / `AUDIO_PTT` | `associated` / `11` / `true` | see above |
+| `AUDIO_MODE` / `AUDIO_PTT` | `embedded` / `true` | see above |
+| `CAPTURE_MESSAGES` | `false` | save the wire format of stickers/audio you send to `DATA_DIR/captures` |
 | `PERSIST_LOGINS` | `false` | `true` saves logins to `DATA_DIR/sessions` so "Reconnect" survives restarts |
 | `SESSION_IDLE_MINUTES` | `30` | idle sessions are logged out (memory mode) or closed (persist mode) |
 | `MAX_UPLOAD_MB`, `MAX_SECONDS`, `MAX_STICKER_KB` | `100`, `25`, `500` | media limits |
