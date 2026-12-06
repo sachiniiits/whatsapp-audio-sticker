@@ -1747,6 +1747,62 @@ input {
 }
 .footer .text-button {
   font-size: 15px;
+  text-decoration: none;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+}
+.github-icon {
+  fill: currentColor;
+  stroke: none;
+}
+/* Filled logo reads heavier than the outline icons beside it, so draw it a touch smaller. */
+.theme-toggle .github-icon {
+  width: 19px;
+  height: 19px;
+}
+.footer .github-icon {
+  width: 17px;
+  height: 17px;
+}
+/* Phones: three 44pt icons don't fit beside the full name, so the GitHub link lives in the
+   footer there (and in the after-send note's Star button). */
+@media (max-width: 480px) {
+  .navbar-actions .github-nav {
+    display: none;
+  }
+}
+/* Narrow Android phones (360px): tighten the navbar so the full name still fits.
+   Each icon keeps its 44pt tap area; only the spacing and the name's size change. */
+@media (max-width: 400px) {
+  .navbar-actions {
+    gap: 0;
+  }
+}
+@media (max-width: 370px) {
+  .brand {
+    gap: 8px;
+    font-size: 15px;
+  }
+  .app-mark {
+    width: 28px;
+    height: 28px;
+  }
+}
+a.theme-toggle {
+  text-decoration: none;
+}
+/* Long name + three icons on narrow phones: let the name give way first. */
+.brand {
+  min-width: 0;
+}
+.brand > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---------- Theme change: subtle cross-fade ---------- */

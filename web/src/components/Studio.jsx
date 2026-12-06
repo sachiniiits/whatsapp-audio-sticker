@@ -2,7 +2,7 @@ import ThemeToggle from '../theme.jsx';
 import { Disclosure, WaveIcon } from '../ui.jsx';
 import { useWhatsApp } from '../useWhatsApp.js';
 import ConnectCard from './ConnectCard.jsx';
-import ShareButton, { ShareLink, Toaster } from './ShareButton.jsx';
+import ShareButton, { GitHubLink, ShareLink, Toaster } from './ShareButton.jsx';
 import CreateCard from './CreateCard.jsx';
 
 const FAQ = [
@@ -55,6 +55,7 @@ export default function Studio() {
               <span className="pill-dot" aria-hidden="true" />
               {connected ? 'WhatsApp connected' : 'Not connected'}
             </span>
+            <GitHubLink />
             <ShareButton />
             <ThemeToggle />
           </div>
@@ -107,7 +108,10 @@ export default function Studio() {
         </section>
 
         <footer className="footer">
-          <ShareLink />
+          <div className="footer-links">
+            <ShareLink />
+            <GitHubLink variant="text" />
+          </div>
           <p className="footnote">Runs entirely on your device. Your videos and login never reach us; we only count anonymous visits.</p>
           <p className="caption">Unofficial community project. WhatsApp is a trademark of Meta. Unofficial automation can risk account limits, so use a secondary number if you’re unsure.</p>
         </footer>
