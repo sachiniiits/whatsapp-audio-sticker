@@ -3,6 +3,7 @@
 [![WhatsApp Audio Stickers: create stickers with sound](web/public/og-image.jpg)](https://audiosticker.vercel.app/)
 
 **Make WhatsApp stickers with sound, right in your browser.**
+
 **Try it:** https://audiosticker.vercel.app/
 
 Turn a short video into an animated WhatsApp sticker with its sound attached, and send it to any chat from your own account.
