@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { track } from '../analytics.js';
 import { engagement, ISSUES_URL, REPO_URL } from '../engagement.js';
+import { SHARE_MESSAGES, shareSite } from '../share.js';
 import { Button, CloseIcon } from '../ui.jsx';
 
 const StarIcon = () => (
@@ -8,11 +9,6 @@ const StarIcon = () => (
     <path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z" />
   </svg>
 );
-
-const SHARE = {
-  title: 'WhatsApp Audio Stickers',
-  text: 'Make WhatsApp stickers with sound, right in your browser.',
-};
 
 /** Shown once after a successful send: star on GitHub, share, or not now. */
 export default function AfterSendNote({ onClose }) {
@@ -33,20 +29,8 @@ export default function AfterSendNote({ onClose }) {
   }
 
   async function share() {
-    const data = { ...SHARE, url: window.location.origin };
-    try {
-      if (navigator.share) {
-        await navigator.share(data);
-        setShareNote('Thanks for sharing!');
-        track('Shared', { via: 'share sheet' });
-      } else {
-        await navigator.clipboard.writeText(`${data.text} ${data.url}`);
-        setShareNote('Link copied. Paste it to a friend.');
-        track('Shared', { via: 'copied link' });
-      }
-    } catch (err) {
-      if (err?.name !== 'AbortError') setShareNote('Couldn’t share from here. Copy the address from the address bar instead.');
-    }
+    const result = await shareSite('after send');
+    if (SHARE_MESSAGES[result]) setShareNote(SHARE_MESSAGES[result]);
   }
 
   if (phase === 'thanks') {
