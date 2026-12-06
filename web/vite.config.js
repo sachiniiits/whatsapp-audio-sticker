@@ -16,7 +16,7 @@ const SITE = {
   name: 'WhatsApp Audio Stickers',
   title: 'WhatsApp Audio Stickers: create stickers with sound',
   description: 'Turn any video into an animated WhatsApp sticker that plays its sound. Free, no app, runs in your browser.',
-  image: '/og-image.jpg',
+  image: '/og-image.jpg?v=2', // bump when the image changes so link previews refetch it
   imageAlt: 'WhatsApp Audio Stickers: create stickers with sound',
 };
 function siteUrl() {
