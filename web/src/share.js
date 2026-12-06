@@ -8,14 +8,17 @@ export const SHARE_DATA = {
 };
 
 export async function shareSite(from) {
-  const data = { ...SHARE_DATA, url: `${window.location.origin}/` };
+  const url = `${window.location.origin}/`;
+  // One message with the link on its own line. Passing `url` separately makes Android join it
+  // to the text with a space, so the link is put inside the text instead.
+  const message = `${SHARE_DATA.text}\n${url}`;
   try {
     if (navigator.share) {
-      await navigator.share(data);
+      await navigator.share({ title: SHARE_DATA.title, text: message });
       track('Shared', { via: 'share sheet', from });
       return 'shared';
     }
-    await navigator.clipboard.writeText(`${data.text} ${data.url}`);
+    await navigator.clipboard.writeText(message);
     track('Shared', { via: 'copied link', from });
     return 'copied';
   } catch (err) {

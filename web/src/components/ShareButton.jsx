@@ -15,7 +15,7 @@ export function GitHubLink({ variant = 'icon' }) {
   const onClick = () => track('GitHub opened', { from });
   if (variant === 'icon') {
     return (
-      <a className="theme-toggle share-button github-nav" href={REPO_URL} target="_blank" rel="noopener noreferrer" onClick={onClick} aria-label="View the code on GitHub (opens in a new tab)" title="View on GitHub">
+      <a className="theme-toggle github-nav" href={REPO_URL} target="_blank" rel="noopener noreferrer" onClick={onClick} aria-label="View the code on GitHub (opens in a new tab)" title="View on GitHub">
         <GitHubIcon />
       </a>
     );
