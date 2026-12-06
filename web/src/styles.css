@@ -214,6 +214,7 @@ input {
   color: var(--label2);
 }
 .pill-dot {
+  transition: background-color 0.35s ease;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -494,7 +495,7 @@ input {
   background: var(--fill);
   box-shadow: inset 0 0 0 1px var(--sep);
   cursor: pointer;
-  transition: box-shadow 0.18s ease, background 0.18s ease;
+  transition: box-shadow 0.18s ease, background 0.18s ease, min-height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .drop:hover {
   background: var(--fill-strong);
@@ -679,6 +680,7 @@ input {
   color: var(--label2);
 }
 .status-dot {
+  transition: background-color 0.35s ease;
   flex: none;
   width: 10px;
   height: 10px;
@@ -867,8 +869,11 @@ input {
   stroke-linejoin: round;
   transition: transform 0.2s ease;
 }
-.disclosure[open] .chevron {
+.disclosure.is-open .chevron {
   transform: rotate(90deg);
+}
+.disclosure-body {
+  overflow: hidden;
 }
 .disclosure p {
   margin: 0;
@@ -878,6 +883,7 @@ input {
 }
 
 .segmented {
+  position: relative;
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
@@ -885,21 +891,42 @@ input {
   border-radius: 10px;
   background: var(--fill);
 }
+/* The selection is one thumb that glides to the chosen option. */
+.segmented-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--count));
+  transform: translateX(calc(var(--index) * 100%));
+  border-radius: 8px;
+  background: var(--bg2);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+[data-theme="dark"] .segmented-thumb {
+  background: #636366;
+}
 .segmented button {
+  position: relative;
+  z-index: 1;
   min-height: 40px;
   border: 0;
   border-radius: 8px;
   background: none;
   font: 500 13px/18px var(--font);
+  color: var(--label2);
   cursor: pointer;
+  transition: color 0.25s ease;
 }
 .segmented button.on {
-  background: var(--bg2);
+  color: var(--label);
   font-weight: 600;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
-[data-theme="dark"] .segmented button.on {
-  background: #636366;
+.segmented button:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: -2px;
 }
 
 .sheet-backdrop {
@@ -1562,6 +1589,121 @@ input {
   margin-top: 4px;
 }
 
+/* ---------- Content that appears or swaps fades in ---------- */
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.swap-in,
+.notice,
+.progress,
+.hint {
+  animation: swap-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.drop .drop-icon {
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.35s ease;
+}
+
+/* ---------- After-send note: star / share ---------- */
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--tint-soft);
+  box-shadow: inset 0 0 0 0.5px var(--sep);
+}
+.ask-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ask-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.ask-head b {
+  display: block;
+  font: 600 17px/22px var(--font);
+}
+.ask-head p {
+  margin: 2px 0 0;
+  font: 400 15px/20px var(--font);
+  color: var(--label2);
+}
+.ask-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg2);
+  color: #ff9f0a;
+}
+.ask-star {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.ask-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label2);
+  cursor: pointer;
+}
+.ask-close:hover {
+  background: var(--fill);
+}
+.ask-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ask-actions .btn {
+  min-width: 0;
+  height: 44px;
+  font-size: 15px;
+  text-decoration: none;
+}
+.ask-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -8px -8px -10px;
+}
+.ask-foot .text-button {
+  text-decoration: none;
+  font-size: 13px;
+}
+.ask-foot .text-button:first-child {
+  color: var(--label2);
+}
+
 /* ---------- Theme change: subtle cross-fade ---------- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -1783,6 +1925,12 @@ input {
   }
   .editor-row .segmented {
     width: 160px;
+  }
+  .card-stack {
+    gap: 14px;
+  }
+  .ask-actions {
+    grid-template-columns: 1fr;
   }
 
   /* Questions and footer */

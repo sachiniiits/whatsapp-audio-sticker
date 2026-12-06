@@ -213,7 +213,7 @@ export default function StickerEditor({ url, edit, onEditChange, meta, onMetaCha
           </button>
         </div>
         {edit.mode === 'fill' ? (
-          <div className="zoom-row">
+          <div className="zoom-row swap-in" key="zoom">
             <button type="button" className="icon-button" aria-label="Zoom out" onClick={() => patch({ crop: { ...edit.crop, zoom: Math.max(MIN_ZOOM, edit.crop.zoom / 1.15) } })}>
               <MinusIcon />
             </button>
@@ -233,7 +233,7 @@ export default function StickerEditor({ url, edit, onEditChange, meta, onMetaCha
             </button>
           </div>
         ) : (
-          <p className="hint centered-hint">The whole video, with see-through edges.</p>
+          <p className="hint centered-hint swap-in" key="fit">The whole video, with see-through edges.</p>
         )}
         <p className="footnote centered">{edit.mode === 'fill' ? 'Drag to position. Pinch, scroll or use the slider to zoom.' : 'Switch to Fill to crop and position.'}</p>
       </div>
@@ -262,10 +262,10 @@ export default function StickerEditor({ url, edit, onEditChange, meta, onMetaCha
       <div className="editor-section">
         <span className="field-label">Sound</span>
         <Segmented options={SOUND} value={a.kind} onChange={(kind) => patchAudio({ kind })} label="Sound" />
-        {a.kind === 'video' && <p className="hint">Uses the sound from the selected part of the video.</p>}
-        {a.kind === 'none' && <p className="hint">The sticker will be silent.</p>}
+        {a.kind === 'video' && <p className="hint swap-in" key="video">Uses the sound from the selected part of the video.</p>}
+        {a.kind === 'none' && <p className="hint swap-in" key="none">The sticker will be silent.</p>}
         {a.kind === 'file' && (
-          <div className="audio-picker">
+          <div className="audio-picker swap-in" key="file">
             <label className={`audio-file ${a.file ? 'has-file' : ''}`}>
               <input type="file" className="sr-only" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" onChange={(e) => chooseAudio(e.target.files?.[0])} />
               <span className="audio-file-icon">

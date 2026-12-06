@@ -1,7 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 import { detectCountry, rememberCountry, resolvePhone } from '../countries.js';
-import { Button, CheckIcon, Checkbox, LockIcon, Notice, PhoneIcon, Segmented } from '../ui.jsx';
+import { AutoHeight, Button, CheckIcon, Checkbox, LockIcon, Notice, PhoneIcon, Segmented } from '../ui.jsx';
 import PhoneField from './PhoneField.jsx';
 
 const STATE_COPY = {
@@ -117,6 +117,7 @@ export default function ConnectCard({ studio }) {
 
   return (
     <aside className={`card connect-card glide ${connected ? 'is-connected' : ''}`} aria-labelledby="connect-title">
+      <AutoHeight className="card-stack">
       <div className="card-head">
         <p className="kicker">Step 1</p>
         <h2 className="title-3" id="connect-title">Connect WhatsApp</h2>
@@ -125,7 +126,7 @@ export default function ConnectCard({ studio }) {
 
       <div className={`status-row state-${status.state}`} aria-live="polite">
         <span className="status-dot" aria-hidden="true" />
-        <div>
+        <div key={`${status.state}:${status.message}`} className="swap-in">
           <b>{STATE_COPY[status.state] || 'Not connected'}</b>
           <small>{status.message}</small>
         </div>
@@ -136,7 +137,7 @@ export default function ConnectCard({ studio }) {
       )}
 
       {!connected && usePhone && (
-        <>
+        <div key={pairingCode ? 'code' : 'number'} className="swap-in">
           {pairingCode ? (
             <PairingCode code={pairingCode} />
           ) : (
@@ -153,11 +154,11 @@ export default function ConnectCard({ studio }) {
               validText={(digits) => `WhatsApp on +${digits} will ask for the code.`}
             />
           )}
-        </>
+        </div>
       )}
 
       {!usePhone && (
-        <div className="qr-box">
+        <div className="qr-box swap-in" key="qr">
           {qr && !connected ? (
             <div className="qr-code glide">
               <QRCodeSVG value={qr} size={184} bgColor="#ffffff" fgColor="#111111" level="M" marginSize={0} title="WhatsApp linking code" />
@@ -203,6 +204,7 @@ export default function ConnectCard({ studio }) {
         <LockIcon />
         Your login is saved only in this browser, on this device.
       </p>
+      </AutoHeight>
     </aside>
   );
 }

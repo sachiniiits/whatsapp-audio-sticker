@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 /** The one button style: glossy gradient in blue, grey or red. Disabled goes flat. */
 export function Button({ variant = 'blue', className = '', children, busy = false, ...props }) {
@@ -73,9 +73,12 @@ export function Checkbox({ checked, onChange, children }) {
   );
 }
 
+/** iOS-style segmented control; the selection glides between options. */
 export function Segmented({ options, value, onChange, label }) {
+  const index = options.findIndex((o) => o.value === value);
   return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
+    <div className="segmented" role="radiogroup" aria-label={label} style={{ '--count': options.length, '--index': Math.max(0, index) }}>
+      {index >= 0 && <span className="segmented-thumb" aria-hidden="true" />}
       {options.map((o) => (
         <button
           key={o.value}
@@ -89,6 +92,99 @@ export function Segmented({ options, value, onChange, label }) {
         </button>
       ))}
     </div>
+  );
+}
+
+export const prefersReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+export const GLIDE = { duration: 450, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+
+/**
+ * Animates its own height whenever its content grows or shrinks, so swapping panels
+ * doesn't make the page jump. Interruptible: a new change starts from the current height.
+ */
+export function AutoHeight({ children, className = '' }) {
+  const outer = useRef(null);
+  const inner = useRef(null);
+  const last = useRef(null);
+  const anim = useRef(null);
+
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(() => {
+      const to = inner.current.offsetHeight;
+      const from = anim.current ? outer.current.getBoundingClientRect().height : last.current;
+      last.current = to;
+      if (from === null || Math.abs(from - to) < 1 || prefersReducedMotion()) return;
+      anim.current?.cancel();
+      outer.current.style.overflow = 'hidden';
+      const a = outer.current.animate([{ height: `${from}px` }, { height: `${to}px` }], GLIDE);
+      anim.current = a;
+      a.onfinish = a.oncancel = () => {
+        if (anim.current === a) {
+          anim.current = null;
+          outer.current && (outer.current.style.overflow = '');
+        }
+      };
+    });
+    ro.observe(inner.current);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={outer}>
+      <div ref={inner} className={className}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** <details> that expands and collapses smoothly instead of popping open. */
+export function Disclosure({ summary, children }) {
+  const detailsRef = useRef(null);
+  const bodyRef = useRef(null);
+  const anim = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  function toggle(e) {
+    e.preventDefault();
+    const details = detailsRef.current;
+    const body = bodyRef.current;
+    const opening = !open;
+    setOpen(opening);
+    if (prefersReducedMotion()) {
+      details.open = opening;
+      return;
+    }
+    const from = anim.current ? body.getBoundingClientRect().height : opening ? 0 : body.offsetHeight;
+    anim.current?.cancel();
+    if (opening) details.open = true;
+    const to = opening ? body.scrollHeight : 0;
+    const a = body.animate(
+      [
+        { height: `${from}px`, opacity: opening ? 0 : 1 },
+        { height: `${to}px`, opacity: opening ? 1 : 0 },
+      ],
+      { duration: opening ? 400 : 320, easing: GLIDE.easing },
+    );
+    anim.current = a;
+    a.onfinish = () => {
+      anim.current = null;
+      if (!opening) details.open = false;
+    };
+  }
+
+  return (
+    <details ref={detailsRef} className={`disclosure ${open ? 'is-open' : ''}`}>
+      <summary onClick={toggle}>
+        <span>{summary}</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true" className="chevron">
+          <path d="M7.5 5l5 5-5 5" />
+        </svg>
+      </summary>
+      <div ref={bodyRef} className="disclosure-body">
+        {children}
+      </div>
+    </details>
   );
 }
 

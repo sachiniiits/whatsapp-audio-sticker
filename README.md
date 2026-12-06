@@ -39,6 +39,8 @@ npm run preview   # serve the build locally
 | Encrypt + upload | browser → WhatsApp | WebCrypto encrypts the sticker and audio (AES-256-CBC + HMAC, WhatsApp's media scheme) and uploads them to WhatsApp's media hosts, which allow cross-origin uploads |
 | Send | browser → WhatsApp | one `stickerMessage` carrying the audio in field 26 (see below) |
 
+After a successful send, a small note may ask for a GitHub star or offer to share the site. It shows at most once per visit, never again after Star, and after Not now only once 3 weeks and 3 more sends have passed (`web/src/engagement.js`). Its choices are kept in the browser's local storage.
+
 Nothing is sent anywhere except WhatsApp, and no one but you holds the login. Unlink on the page to log the device out and delete the stored login.
 
 ### Browser build notes

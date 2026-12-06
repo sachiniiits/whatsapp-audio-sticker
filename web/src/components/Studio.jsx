@@ -1,5 +1,5 @@
 import ThemeToggle from '../theme.jsx';
-import { WaveIcon } from '../ui.jsx';
+import { Disclosure, WaveIcon } from '../ui.jsx';
 import { useWhatsApp } from '../useWhatsApp.js';
 import ConnectCard from './ConnectCard.jsx';
 import CreateCard from './CreateCard.jsx';
@@ -97,15 +97,9 @@ export default function Studio() {
           <h2 className="title-3" id="faq-title">Questions</h2>
           <div className="list grouped">
             {FAQ.map((item) => (
-              <details key={item.q} className="disclosure">
-                <summary>
-                  <span>{item.q}</span>
-                  <svg viewBox="0 0 20 20" aria-hidden="true" className="chevron">
-                    <path d="M7.5 5l5 5-5 5" />
-                  </svg>
-                </summary>
+              <Disclosure key={item.q} summary={item.q}>
                 <p>{item.a}</p>
-              </details>
+              </Disclosure>
             ))}
           </div>
         </section>

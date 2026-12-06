@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { detectCountry, rememberCountry, resolvePhone } from '../countries.js';
 import { loadConverter } from '../media/convert.js';
-import { Button, Notice, Progress, UploadIcon } from '../ui.jsx';
+import { engagement } from '../engagement.js';
+import { AutoHeight, Button, Notice, Progress, UploadIcon } from '../ui.jsx';
+import AfterSendNote from './AfterSendNote.jsx';
 import { formatMb, formatSeconds, MAX_UPLOAD_MB, videoState } from '../validation.js';
 import { cropRect } from './editor/CropStage.jsx';
 import StickerEditor, { initialEdit } from './editor/StickerEditor.jsx';
@@ -17,6 +19,7 @@ export default function CreateCard({ studio }) {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState(null);
   const [dragging, setDragging] = useState(false);
+  const [askStar, setAskStar] = useState(false);
   const inputRef = useRef(null);
 
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
@@ -54,6 +57,8 @@ export default function CreateCard({ studio }) {
       };
       const message = await send(file, phoneCheck.digits, options, setProgress);
       setNotice({ type: 'success', text: message });
+      // A moment after the success message, maybe ask for a star (rules in engagement.js).
+      if (engagement.afterSend()) setTimeout(() => setAskStar(true), 700);
     } catch (err) {
       console.error(err);
       setNotice({ type: 'error', text: err.message || 'Something went wrong. Try again.' });
@@ -74,6 +79,7 @@ export default function CreateCard({ studio }) {
 
   return (
     <section className="card create-card glide" aria-labelledby="create-title">
+      <AutoHeight className="card-stack">
       <div className="card-head">
         <p className="kicker">Steps 2 and 3</p>
         <h2 className="title-3" id="create-title">Make a sound sticker</h2>
@@ -134,6 +140,7 @@ export default function CreateCard({ studio }) {
 
         <Progress progress={progress} />
         <Notice notice={notice} onClose={() => setNotice(null)} />
+        {askStar && <AfterSendNote onClose={() => setAskStar(false)} />}
 
         <div className="button-stack">
           <Button type="submit" variant="blue" className="btn-full" disabled={!ready} busy={sending}>
@@ -142,6 +149,7 @@ export default function CreateCard({ studio }) {
           {blocker && !sending && <p className="footnote centered">{blocker}</p>}
         </div>
       </form>
+      </AutoHeight>
     </section>
   );
 }
