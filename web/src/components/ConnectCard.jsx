@@ -1,5 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { track } from '../analytics.js';
 import { detectCountry, rememberCountry, resolvePhone } from '../countries.js';
 import { AutoHeight, Button, CheckIcon, Checkbox, LockIcon, Notice, PhoneIcon, Segmented } from '../ui.jsx';
 import PhoneField from './PhoneField.jsx';
@@ -86,8 +87,18 @@ export default function ConnectCard({ studio }) {
     return () => clearTimeout(t);
   }, [confirmUnlink]);
 
+  // Count a successful link once, with the method used (no personal data).
+  const linkingWith = useRef(null);
+  useEffect(() => {
+    if (connected && linkingWith.current) {
+      track('WhatsApp linked', { method: linkingWith.current });
+      linkingWith.current = null;
+    }
+  }, [connected]);
+
   async function onLink() {
     setNotice(null);
+    if (!reconnecting) linkingWith.current = method;
     try {
       await link(!reconnecting && method === 'phone' ? ownCheck.digits : undefined);
     } catch (err) {

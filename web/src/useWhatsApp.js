@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { track } from './analytics.js';
 import { convertToSoundSticker } from './media/convert.js';
 import { normalizePhone } from './validation.js';
 
@@ -68,6 +69,7 @@ export function useWhatsApp() {
       onProgress: (stage, text) => report(steps[stage] ?? 90, text),
     });
     report(100, 'Sent!');
+    track('Sticker sent', { sound: media.hasAudio ? media.audioChoice : 'none', framing: edit?.crop ? 'fill' : 'fit' });
     if (!media.hasAudio) {
       return media.audioChoice === 'none'
         ? 'Sticker sent! It’s silent, as you chose.'

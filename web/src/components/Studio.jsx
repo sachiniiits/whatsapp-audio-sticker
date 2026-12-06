@@ -23,7 +23,7 @@ const FAQ = [
   },
   {
     q: 'Where does my video go?',
-    a: 'Nowhere but WhatsApp. The conversion runs on your own device, inside this browser tab, and the finished sticker goes straight from here to WhatsApp, end to end encrypted like any other message. There is no server in between.',
+    a: 'Nowhere but WhatsApp. The conversion runs on your own device, inside this browser tab, and the finished sticker goes straight from here to WhatsApp, end to end encrypted like any other message. There is no server in between. We only count anonymous visits with Vercel Analytics, which uses no cookies.',
   },
   {
     q: 'Is my WhatsApp safe?',
@@ -105,7 +105,7 @@ export default function Studio() {
         </section>
 
         <footer className="footer">
-          <p className="footnote">Runs entirely on your device. No server, no uploads to us.</p>
+          <p className="footnote">Runs entirely on your device. Your videos and login never reach us; we only count anonymous visits.</p>
           <p className="caption">Unofficial community project. WhatsApp is a trademark of Meta. Unofficial automation can risk account limits, so use a secondary number if you’re unsure.</p>
         </footer>
       </main>

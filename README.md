@@ -41,6 +41,8 @@ npm run preview   # serve the build locally
 
 After a successful send, a small note may ask for a GitHub star or offer to share the site. It shows at most once per visit, never again after Star, and after Not now only once 3 weeks and 3 more sends have passed (`web/src/engagement.js`). Its choices are kept in the browser's local storage.
 
+Visits are counted anonymously with [Vercel Web Analytics](https://vercel.com/docs/analytics), which uses no cookies. A few events are tracked without personal data (sticker sent with sound and framing type, link method, star and share clicks); custom events are only recorded on Vercel's Pro plan.
+
 Nothing is sent anywhere except WhatsApp, and no one but you holds the login. Unlink on the page to log the device out and delete the stored login.
 
 ### Browser build notes
@@ -82,6 +84,9 @@ It is a static site, so any static host works. On Vercel:
 - **Output directory:** `dist`
 
 No environment variables or special headers are needed: single-threaded ffmpeg.wasm doesn't require cross-origin isolation.
+
+- **Link previews:** the build writes Open Graph and Twitter tags pointing at `og-image.jpg` with an absolute URL taken from Vercel's `VERCEL_PROJECT_PRODUCTION_URL`. Set `SITE_URL` (e.g. `https://stickers.example.com`) to use a custom domain instead.
+- **Analytics:** enable Web Analytics in the Vercel project (Analytics tab). The tracking code is already in the app.
 
 ## Developer tools (optional)
 

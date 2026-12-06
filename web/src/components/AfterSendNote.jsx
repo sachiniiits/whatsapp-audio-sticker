@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { track } from '../analytics.js';
 import { engagement, ISSUES_URL, REPO_URL } from '../engagement.js';
 import { Button, CloseIcon } from '../ui.jsx';
 
@@ -19,12 +20,14 @@ export default function AfterSendNote({ onClose }) {
   const [shareNote, setShareNote] = useState('');
 
   function star() {
+    track('Star clicked');
     engagement.starred();
     setPhase('thanks');
     setTimeout(onClose, 2600);
   }
 
   function notNow() {
+    track('Star dismissed');
     engagement.notNow();
     onClose();
   }
@@ -35,9 +38,11 @@ export default function AfterSendNote({ onClose }) {
       if (navigator.share) {
         await navigator.share(data);
         setShareNote('Thanks for sharing!');
+        track('Shared', { via: 'share sheet' });
       } else {
         await navigator.clipboard.writeText(`${data.text} ${data.url}`);
         setShareNote('Link copied. Paste it to a friend.');
+        track('Shared', { via: 'copied link' });
       }
     } catch (err) {
       if (err?.name !== 'AbortError') setShareNote('Couldn’t share from here. Copy the address from the address bar instead.');
