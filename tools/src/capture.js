@@ -32,17 +32,27 @@ export function isInteresting(message, { all = false } = {}) {
   return INTERESTING.test(keys) || Boolean(message.messageContextInfo?.messageAssociation);
 }
 
+/** Byte strings that only this message's raw bytes contain: media hashes and the message secret. */
+function fingerprints(message, out = [], depth = 0) {
+  if (!message || typeof message !== 'object' || depth > 8) return out;
+  for (const [key, value] of Object.entries(message)) {
+    if ((key === 'fileSha256' || key === 'messageSecret') && value instanceof Uint8Array && value.length >= 16) out.push(Buffer.from(value));
+    else if (value && typeof value === 'object' && !(value instanceof Uint8Array)) fingerprints(value, out, depth + 1);
+  }
+  return out;
+}
+
 function findRaw(message) {
+  // Group messages arrive as two decodes (sender key distribution, then the content) that
+  // Baileys merges into one object, so matching by object identity can pick the wrong one.
+  // Match on bytes only this message contains instead.
+  const marks = fingerprints(message);
+  for (let i = recent.length - 1; i >= 0; i--) {
+    if (marks.some((mark) => recent[i].raw.includes(mark))) return recent[i].raw;
+  }
   for (let i = recent.length - 1; i >= 0; i--) {
     const r = recent[i];
     if (r.decoded === message || r.inner === message) return r.raw;
-  }
-  // Baileys may Object.assign several decodes into one message; match on a media hash.
-  const target = JSON.stringify(message, BufferJSON.replacer);
-  for (let i = recent.length - 1; i >= 0; i--) {
-    const sub = recent[i].inner || recent[i].decoded;
-    const hash = sub && Object.values(sub).find((v) => v?.fileSha256)?.fileSha256;
-    if (hash && target.includes(Buffer.from(hash).toString('base64'))) return recent[i].raw;
   }
   return null;
 }

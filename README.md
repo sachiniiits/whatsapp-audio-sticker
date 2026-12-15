@@ -81,6 +81,10 @@ message Message        { optional FutureProofMessage audioStickerMessage = 134; 
 
 To try another mode, run `localStorage.setItem('ss-audio-mode', 'audio-sticker')` in the browser console. Sticker sound plays when you tap the sticker in up-to-date WhatsApp for Android. iPhone, Web and Desktop currently show the animation only.
 
+### Diagnostics page
+
+Open the site with `?diagnostics` (for example `https://audiosticker.vercel.app/?diagnostics`) to see how a sticker sent from your phone is built. Link the page as usual, then send a sticker to your own chat from WhatsApp on your phone: the page reads the raw message (including fields Baileys doesn't know), downloads and inspects the sticker and sound files (WebP frames and length; audio container, codec, channels and length), and shows a report to copy into a GitHub issue. Reports keep only field numbers, sizes, mimetypes and plain numbers; phone numbers, links, keys and message text are removed. It is how to compare a sound sticker made by WhatsApp itself with ours on devices we can't test on. Code: `web/src/diag/`. In development, `?diagnostics&demo` adds two sample reports.
+
 ## Deploy
 
 It is a static site, so any static host works. On Vercel:
@@ -105,7 +109,7 @@ npm run link                         # link a test account from the terminal (QR
 npm run send -- clip.mp4 <number>    # convert with native ffmpeg and send
 npm run capture                      # record the wire format of stickers/audio you send, incl. unknown fields
 npm run convert -- clip.mp4 out/     # conversion only
-npm test                             # 12 tests: pipeline, protobuf extension, parsing
+npm test                             # 22 tests: pipeline, protobuf extension, parsing, diagnostics
 ```
 
 `capture` is how to study a sticker made by another app: link it, forward the sticker to "Message yourself", and read the raw protobuf tree saved under `tools/data/captures/`.
@@ -117,6 +121,7 @@ web/
   src/components/      Studio, Connect and Create cards
   src/wa/              browser WhatsApp client, IndexedDB auth, media crypto/upload, send modes
   src/media/           ffmpeg.wasm conversion pipeline
+  src/diag/            diagnostics page logic: raw protobuf reader, media decrypt and probes, capture
   src/shims/           browser stand-ins for Node modules Baileys expects
   scripts/             generator for the messaging doodle background
 tools/                 optional Node CLIs (link, send, capture, convert) and tests
